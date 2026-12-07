@@ -11,16 +11,19 @@
     "typecheck": "tsc --noEmit",
     "admin:create": "node scripts/create-admin.mjs",
     "admin:demo": "node scripts/demo-admin.mjs create",
-    "admin:demo:remove": "node scripts/demo-admin.mjs remove"
+    "admin:demo:remove": "node scripts/demo-admin.mjs remove",
+    "supabase:apply": "node scripts/apply-supabase.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "5.3.0",
     "@fontsource-variable/inter": "5.3.0",
+    "@supabase/supabase-js": "^2.120.0",
     "bcryptjs": "3.0.3",
     "better-sqlite3": "13.0.3",
     "clsx": "2.1.1",
     "lucide-react": "1.72.0",
     "next": "16.4.6",
+    "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "sharp": "0.35.5",
@@ -30,6 +33,7 @@
     "@tailwindcss/postcss": "4.3.5",
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "22.19.15",
+    "@types/pg": "^8.23.1",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
     "eslint": "9.39.5",

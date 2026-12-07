@@ -23,10 +23,10 @@ export default async function EditProductPage({
   const productId = Number(id);
   if (!Number.isFinite(productId)) notFound();
 
-  const product = getProductById(productId);
+  const product = await getProductById(productId);
   if (!product) notFound();
 
-  const categories = listCategories({
+  const categories = await listCategories({
     includeInactive: true,
     countActiveOnly: false,
   });

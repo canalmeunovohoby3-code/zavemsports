@@ -236,6 +236,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
                 value={images}
                 onChange={setImages}
                 productName={name}
+                folder="products"
               />
               {state.fieldErrors?.images?.[0] ? (
                 <p className="field-error">{state.fieldErrors.images[0]}</p>

@@ -149,7 +149,7 @@ export async function saveProductAction(
     };
   }
 
-  const category = getCategoryById(categoryId);
+  const category = await getCategoryById(categoryId);
   if (!category) {
     return {
       status: "error",
@@ -160,14 +160,14 @@ export async function saveProductAction(
 
   let savedId: number;
   if (productId) {
-    const existing = getProductById(productId);
+    const existing = await getProductById(productId);
     if (!existing) {
       return { status: "error", message: "Produto não encontrado." };
     }
-    updateProduct(productId, parsed.data);
+    await updateProduct(productId, parsed.data);
     savedId = productId;
   } else {
-    savedId = createProduct(parsed.data);
+    savedId = await createProduct(parsed.data);
   }
 
   revalidatePath("/");
@@ -183,8 +183,8 @@ export async function deleteProductAction(formData: FormData) {
   await requireAdmin();
   const id = Number(formData.get("productId") ?? 0);
   if (!id) return;
-  const product = getProductById(id);
-  deleteProduct(id);
+  const product = await getProductById(id);
+  await deleteProduct(id);
   revalidatePath("/");
   revalidatePath("/catalogo");
   revalidatePath("/admin/produtos");

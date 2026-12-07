@@ -1,8 +1,11 @@
-import fs from "node:fs";
-import path from "node:path";
 import { randomBytes } from "node:crypto";
-import Database from "better-sqlite3";
+import pg from "pg";
+import nextEnv from "@next/env";
 import { hash } from "bcryptjs";
+
+const { Client } = pg;
+const { loadEnvConfig } = nextEnv;
+loadEnvConfig(process.cwd());
 
 const DEMO_EMAIL = "demo@zeven.local";
 const DEMO_NAME = "Demonstração ZEVEN";
@@ -31,81 +34,119 @@ if (command !== "create" && command !== "remove") {
   process.exit();
 }
 
-const dbPath = path.resolve(
-  process.cwd(),
-  process.env.DATABASE_PATH ?? path.join("data", "zeven.db"),
-);
-fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+function createClient() {
+  const raw = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
+  if (!raw) {
+    throw new Error("DIRECT_URL/DATABASE_URL não configurada no .env.local");
+  }
+  const parsed = new URL(raw);
+  return new Client({
+    host: parsed.hostname,
+    port: Number(parsed.port || 5432),
+    user: decodeURIComponent(parsed.username),
+    password: decodeURIComponent(parsed.password),
+    database: parsed.pathname.slice(1) || "postgres",
+    ssl: { rejectUnauthorized: false },
+  });
+}
 
-const db = new Database(dbPath);
-db.pragma("journal_mode = WAL");
-db.pragma("foreign_keys = ON");
-db.exec(`
-  CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-    password_hash TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'admin',
-    created_at TEXT NOT NULL
-  );
-`);
-
-try {
-  const existing = db
-    .prepare("SELECT id, role FROM users WHERE email = ? COLLATE NOCASE")
-    .get(DEMO_EMAIL);
-
-  if (command === "remove") {
-    if (!existing || existing.role !== "demo_admin") {
-      console.log("Nenhum acesso de demonstração ativo para remover.");
-      process.exitCode = 0;
-    } else {
-      db.prepare("DELETE FROM admin_sessions WHERE user_id = ?").run(
-        existing.id,
-      );
-      db.prepare("DELETE FROM users WHERE id = ?").run(existing.id);
-      console.log("Acesso de demonstração removido.");
-      console.log(`E-mail removido: ${DEMO_EMAIL}`);
-      console.log("As sessões abertas com esse acesso também foram encerradas.");
+async function connectWithRetry(attempts = 4) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const client = createClient();
+    try {
+      await client.connect();
+      return client;
+    } catch (error) {
+      lastError = error;
+      try {
+        await client.end();
+      } catch {}
+      const transient =
+        error &&
+        typeof error === "object" &&
+        ["ENOTFOUND", "EAI_AGAIN", "ETIMEDOUT", "ECONNRESET"].includes(
+          error.code,
+        );
+      if (!transient || attempt === attempts) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
     }
-  } else {
-    if (existing && existing.role !== "demo_admin") {
+  }
+  throw lastError;
+}
+
+async function main() {
+  const db = await connectWithRetry();
+
+  try {
+    const existing = await db.query(
+      "select id, role from users where lower(email) = lower($1)",
+      [DEMO_EMAIL],
+    );
+    const demo = existing.rows[0];
+
+    if (command === "remove") {
+      if (!demo || demo.role !== "demo_admin") {
+        console.log("Nenhum acesso de demonstração ativo para remover.");
+      } else {
+        await db.query("delete from admin_sessions where user_id = $1", [
+          demo.id,
+        ]);
+        await db.query("delete from users where id = $1", [demo.id]);
+        console.log("Acesso de demonstração removido.");
+        console.log(`E-mail removido: ${DEMO_EMAIL}`);
+        console.log(
+          "As sessões abertas com esse acesso também foram encerradas.",
+        );
+      }
+      return;
+    }
+
+    if (demo && demo.role !== "demo_admin") {
       fail(
         `Já existe um usuário ${DEMO_EMAIL} com outro papel. Remova-o manualmente antes de usar a demonstração.`,
       );
-    } else {
-      const password = randomBytes(18).toString("base64url");
-      const passwordHash = await hash(password, 12);
-      const now = new Date().toISOString();
+      return;
+    }
 
-      if (existing) {
-        db.prepare(
-          "UPDATE users SET name = ?, password_hash = ?, role = 'demo_admin' WHERE id = ?",
-        ).run(DEMO_NAME, passwordHash, existing.id);
-        db.prepare("DELETE FROM admin_sessions WHERE user_id = ?").run(
-          existing.id,
-        );
-      } else {
-        db.prepare(
-          "INSERT INTO users (name, email, password_hash, role, created_at) VALUES (?, ?, ?, 'demo_admin', ?)",
-        ).run(DEMO_NAME, DEMO_EMAIL, passwordHash, now);
-      }
+    const password = randomBytes(18).toString("base64url");
+    const passwordHash = await hash(password, 12);
+    const now = new Date().toISOString();
 
-      console.log("\nAcesso de demonstração pronto.");
-      console.log("Endereço: http://localhost:3000/admin/login");
-      console.log(`E-mail: ${DEMO_EMAIL}`);
-      console.log(`Senha temporária: ${password}`);
-      console.log("Sessão: até 8 horas.");
-      console.log(
-        "Este acesso só é aceito com NODE_ENV=development; em produção ele é bloqueado.",
+    if (demo) {
+      await db.query(
+        "update users set name = $1, password_hash = $2, role = 'demo_admin' where id = $3",
+        [DEMO_NAME, passwordHash, demo.id],
       );
-      console.log("Para encerrar: npm run admin:demo:remove");
-      console.log(
-        "A senha não é salva em texto puro e não está no código ou no repositório.",
+      await db.query("delete from admin_sessions where user_id = $1", [
+        demo.id,
+      ]);
+    } else {
+      await db.query(
+        "insert into users (name, email, password_hash, role, created_at) values ($1, $2, $3, 'demo_admin', $4)",
+        [DEMO_NAME, DEMO_EMAIL, passwordHash, now],
       );
     }
+
+    console.log("\nAcesso de demonstração pronto.");
+    console.log("Endereço: http://localhost:3000/admin/login");
+    console.log(`E-mail: ${DEMO_EMAIL}`);
+    console.log(`Senha temporária: ${password}`);
+    console.log("Sessão: até 8 horas.");
+    console.log(
+      "Este acesso só é aceito com NODE_ENV=development; em produção ele é bloqueado.",
+    );
+    console.log("Para encerrar: npm run admin:demo:remove");
+    console.log(
+      "A senha não é salva em texto puro e não está no código ou no repositório.",
+    );
+  } finally {
+    await db.end();
   }
-} finally {
-  db.close();
 }
+
+main().catch((error) => {
+  console.error("\nNão foi possível configurar o acesso de demonstração.");
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+});

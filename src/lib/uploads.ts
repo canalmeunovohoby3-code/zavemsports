@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import { getStorageBucket, getSupabaseAdmin } from "@/lib/supabase";
 
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const ALLOWED_TYPES = new Set([
@@ -10,17 +11,26 @@ const ALLOWED_TYPES = new Set([
   "image/webp",
   "image/avif",
 ]);
+const ALLOWED_FOLDERS = new Set([
+  "products",
+  "categories",
+  "sections",
+  "brand",
+]);
+
+export type UploadFolder = "products" | "categories" | "sections" | "brand";
 
 export function getUploadDir() {
-  const dir = path.resolve(
+  return path.resolve(
     /* turbopackIgnore: true */ process.cwd(),
     process.env.UPLOAD_DIR ?? path.join("data", "uploads"),
   );
-  fs.mkdirSync(dir, { recursive: true });
-  return dir;
 }
 
-export async function saveUploadedImage(file: File) {
+export async function saveUploadedImage(
+  file: File,
+  folder: UploadFolder = "products",
+) {
   if (!(file instanceof File) || file.size === 0) {
     throw new Error("Selecione um arquivo de imagem.");
   }
@@ -29,6 +39,9 @@ export async function saveUploadedImage(file: File) {
   }
   if (!ALLOWED_TYPES.has(file.type)) {
     throw new Error("Formato não aceito. Use JPG, PNG, WEBP ou AVIF.");
+  }
+  if (!ALLOWED_FOLDERS.has(folder)) {
+    throw new Error("Pasta de destino inválida.");
   }
 
   const input = Buffer.from(await file.arrayBuffer());
@@ -40,9 +53,7 @@ export async function saveUploadedImage(file: File) {
   }
 
   const filename = `${Date.now()}-${randomBytes(8).toString("hex")}.webp`;
-  const outputPath = path.join(getUploadDir(), filename);
-
-  await pipeline
+  const output = await pipeline
     .rotate()
     .resize({
       width: 2000,
@@ -51,10 +62,27 @@ export async function saveUploadedImage(file: File) {
       withoutEnlargement: true,
     })
     .webp({ quality: 84 })
-    .toFile(outputPath);
+    .toBuffer();
+
+  const objectPath = `${folder}/${filename}`;
+  const supabase = getSupabaseAdmin();
+  const bucket = getStorageBucket();
+  const { error } = await supabase.storage
+    .from(bucket)
+    .upload(objectPath, output, {
+      contentType: "image/webp",
+      cacheControl: "31536000",
+      upsert: false,
+    });
+
+  if (error) {
+    throw new Error(`Não foi possível enviar a imagem: ${error.message}`);
+  }
+
+  const { data } = supabase.storage.from(bucket).getPublicUrl(objectPath);
 
   return {
-    url: `/api/media/${filename}`,
+    url: data.publicUrl,
     width: metadata.width,
     height: metadata.height,
   };
@@ -73,7 +101,15 @@ export function getUploadedFilePath(filename: string) {
 export function isValidImageReference(value: string) {
   if (!value) return true;
   if (value.startsWith("/api/media/")) return true;
-  if (value.startsWith("/")) return false;
+  if (value.startsWith("/")) {
+    return (
+      !value.startsWith("//") &&
+      !value.includes("..") &&
+      (/^\/(?:brand|editorial)\//.test(value) ||
+        value === "/bannerprincipal.png" ||
+        value === "/bannermobile.png")
+    );
+  }
   try {
     const url = new URL(value);
     return url.protocol === "https:";

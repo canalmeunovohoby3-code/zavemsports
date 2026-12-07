@@ -1,8 +1,14 @@
+export type UploadFolder = "products" | "categories" | "sections" | "brand";
+
 export type UploadResult = { url: string; width: number; height: number };
 
-export async function uploadImageFile(file: File): Promise<UploadResult> {
+export async function uploadImageFile(
+  file: File,
+  folder: UploadFolder = "products",
+): Promise<UploadResult> {
   const formData = new FormData();
   formData.append("file", file);
+  formData.append("folder", folder);
   const response = await fetch("/api/admin/upload", {
     method: "POST",
     body: formData,

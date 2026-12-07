@@ -84,7 +84,7 @@ export async function saveHomeSectionAction(
         },
       };
     }
-    if (!getCategoryById(data.sourceCategoryId)) {
+    if (!(await getCategoryById(data.sourceCategoryId))) {
       return {
         status: "error",
         message: "A categoria selecionada não existe.",
@@ -105,7 +105,7 @@ export async function saveHomeSectionAction(
 
   const uniqueProductIds = Array.from(new Set(data.productIds));
   for (const productId of uniqueProductIds) {
-    if (!getProductById(productId)) {
+    if (!(await getProductById(productId))) {
       return {
         status: "error",
         message: "Um dos produtos selecionados não existe mais.",
@@ -132,14 +132,14 @@ export async function saveHomeSectionAction(
 
   let savedId: number;
   if (sectionId) {
-    const existing = getHomeSectionById(sectionId);
+    const existing = await getHomeSectionById(sectionId);
     if (!existing) {
       return { status: "error", message: "Vitrine não encontrada." };
     }
-    updateHomeSection(sectionId, input);
+    await updateHomeSection(sectionId, input);
     savedId = sectionId;
   } else {
-    savedId = createHomeSection(input);
+    savedId = await createHomeSection(input);
   }
 
   revalidateSections();
@@ -152,10 +152,10 @@ export async function deleteHomeSectionAction(formData: FormData) {
   await requireAdmin();
   const id = Number(formData.get("sectionId") ?? 0);
   if (!id) return;
-  if (!getHomeSectionById(id)) {
+  if (!(await getHomeSectionById(id))) {
     redirect("/admin/vitrines?erro=Vitrine%20n%C3%A3o%20encontrada.");
   }
-  deleteHomeSection(id);
+  await deleteHomeSection(id);
   revalidateSections();
   redirect("/admin/vitrines?ok=excluida");
 }
@@ -167,7 +167,7 @@ export async function moveHomeSectionAction(formData: FormData) {
   if (!id || (direction !== "up" && direction !== "down")) {
     redirect("/admin/vitrines?erro=Movimenta%C3%A7%C3%A3o%20inv%C3%A1lida.");
   }
-  const result = moveHomeSection(id, direction);
+  const result = await moveHomeSection(id, direction);
   if (!result.ok) {
     redirect(
       `/admin/vitrines?erro=${encodeURIComponent(result.error ?? "Não foi possível mover.")}`,
@@ -181,11 +181,11 @@ export async function toggleHomeSectionAction(formData: FormData) {
   await requireAdmin();
   const id = Number(formData.get("sectionId") ?? 0);
   if (!id) return;
-  const section = getHomeSectionById(id);
+  const section = await getHomeSectionById(id);
   if (!section) {
     redirect("/admin/vitrines?erro=Vitrine%20n%C3%A3o%20encontrada.");
   }
-  updateHomeSection(id, {
+  await updateHomeSection(id, {
     title: section.title,
     subtitle: section.subtitle,
     imageUrl: section.imageUrl,

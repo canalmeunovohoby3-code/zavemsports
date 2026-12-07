@@ -23,11 +23,13 @@ import { formatDateTime, formatPrice } from "@/lib/format";
 
 export const metadata = { title: "Visão geral" };
 
-export default function AdminDashboardPage() {
-  const stats = getDashboardStats();
-  const orders = listOrders({ limit: 6 });
-  const lowStock = listLowStock(6);
-  const settings = getSettings();
+export default async function AdminDashboardPage() {
+  const [stats, orders, lowStock, settings] = await Promise.all([
+    getDashboardStats(),
+    listOrders({ limit: 6 }),
+    listLowStock(6),
+    getSettings(),
+  ]);
   const whatsappPending = isWhatsAppPending(settings);
 
   const pendingSettings = [

@@ -23,7 +23,7 @@ export default async function AdminOrdersPage({
       ? (params.status as OrderStatus)
       : undefined;
   const query = params.q?.trim() ?? "";
-  const orders = listOrders({
+  const orders = await listOrders({
     status: activeStatus,
     query: query || undefined,
     limit: 300,

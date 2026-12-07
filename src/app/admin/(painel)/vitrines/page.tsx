@@ -37,7 +37,7 @@ export default async function AdminSectionsPage({
   searchParams: Promise<{ ok?: string; erro?: string }>;
 }) {
   const params = await searchParams;
-  const sections = listHomeSections({ includeInactive: true });
+  const sections = await listHomeSections({ includeInactive: true });
 
   return (
     <div className="space-y-6">

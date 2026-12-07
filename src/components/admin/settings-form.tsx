@@ -83,6 +83,7 @@ export function SettingsForm({
                 label="Logo oficial"
                 hint="Enquanto não houver logo, a loja exibe o nome ZEVEN SPORTS em tipografia. Formatos: JPG, PNG, WEBP ou AVIF."
                 fit="contain"
+                folder="brand"
               />
               <div className="space-y-5">
                 <div>
@@ -137,6 +138,7 @@ export function SettingsForm({
                 onChange={setBannerImage}
                 label="Imagem do banner (opcional)"
                 hint="Sem imagem, a home usa uma foto editorial temporária. Ao enviar, a imagem oficial substitui a foto no painel direito do banner."
+                folder="brand"
               />
               <div>
                 <label htmlFor="bannerImageAlt" className="field-label">

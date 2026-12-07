@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentAdmin } from "@/lib/auth";
-import { saveUploadedImage } from "@/lib/uploads";
+import { saveUploadedImage, type UploadFolder } from "@/lib/uploads";
 
 export const runtime = "nodejs";
 
@@ -35,7 +35,8 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    const result = await saveUploadedImage(file);
+    const folder = String(formData.get("folder") ?? "products") as UploadFolder;
+    const result = await saveUploadedImage(file, folder);
     return NextResponse.json(result);
   } catch (error) {
     return NextResponse.json(

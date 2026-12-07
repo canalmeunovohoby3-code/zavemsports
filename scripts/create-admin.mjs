@@ -1,9 +1,12 @@
-import fs from "node:fs";
-import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
-import Database from "better-sqlite3";
+import pg from "pg";
+import nextEnv from "@next/env";
 import { hash } from "bcryptjs";
+
+const { Client } = pg;
+const { loadEnvConfig } = nextEnv;
+loadEnvConfig(process.cwd());
 
 function argument(name) {
   const index = process.argv.indexOf(`--${name}`);
@@ -13,6 +16,47 @@ function argument(name) {
 function fail(message) {
   console.error(`\n${message}\n`);
   process.exitCode = 1;
+}
+
+function createClient() {
+  const raw = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
+  if (!raw) {
+    throw new Error("DIRECT_URL/DATABASE_URL não configurada no .env.local");
+  }
+  const parsed = new URL(raw);
+  return new Client({
+    host: parsed.hostname,
+    port: Number(parsed.port || 5432),
+    user: decodeURIComponent(parsed.username),
+    password: decodeURIComponent(parsed.password),
+    database: parsed.pathname.slice(1) || "postgres",
+    ssl: { rejectUnauthorized: false },
+  });
+}
+
+async function connectWithRetry(attempts = 4) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const client = createClient();
+    try {
+      await client.connect();
+      return client;
+    } catch (error) {
+      lastError = error;
+      try {
+        await client.end();
+      } catch {}
+      const transient =
+        error &&
+        typeof error === "object" &&
+        ["ENOTFOUND", "EAI_AGAIN", "ETIMEDOUT", "ECONNRESET"].includes(
+          error.code,
+        );
+      if (!transient || attempt === attempts) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
+    }
+  }
+  throw lastError;
 }
 
 async function promptHidden(question) {
@@ -69,31 +113,11 @@ async function promptHidden(question) {
 }
 
 async function main() {
-  const dbPath = path.resolve(
-    process.cwd(),
-    process.env.DATABASE_PATH ?? path.join("data", "zeven.db"),
-  );
-  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-
-  const db = new Database(dbPath);
-  db.pragma("journal_mode = WAL");
-  db.pragma("foreign_keys = ON");
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-      password_hash TEXT NOT NULL,
-      role TEXT NOT NULL DEFAULT 'admin',
-      created_at TEXT NOT NULL
-    );
-  `);
+  const db = await connectWithRetry();
 
   try {
-    const existing = db
-      .prepare("SELECT COUNT(*) AS count FROM users")
-      .get();
-    if (Number(existing.count) > 0) {
+    const existing = await db.query("select count(*)::int as count from users");
+    if (existing.rows[0].count > 0) {
       fail(
         "Já existe um administrador cadastrado. Use /admin/login ou altere a senha pela área Conta e segurança.",
       );
@@ -144,9 +168,10 @@ async function main() {
     const passwordHash = await hash(password, 12);
     const now = new Date().toISOString();
 
-    db.prepare(
-      "INSERT INTO users (name, email, password_hash, role, created_at) VALUES (?, ?, ?, 'admin', ?)",
-    ).run(name, email, passwordHash, now);
+    await db.query(
+      "insert into users (name, email, password_hash, role, created_at) values ($1, $2, $3, 'admin', $4)",
+      [name, email, passwordHash, now],
+    );
 
     console.log("\nAdministrador criado com sucesso.");
     console.log(`Nome: ${name}`);
@@ -156,7 +181,7 @@ async function main() {
       "A senha não é exibida nem armazenada em texto puro; guarde-a em local seguro.",
     );
   } finally {
-    db.close();
+    await db.end();
   }
 }
 

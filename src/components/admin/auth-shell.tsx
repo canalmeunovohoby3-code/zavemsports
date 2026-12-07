@@ -3,8 +3,12 @@ import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { getSettings } from "@/lib/settings";
 
-export function AuthShell({ children }: { children: React.ReactNode }) {
-  const settings = getSettings();
+export async function AuthShell({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const settings = await getSettings();
 
   return (
     <div className="grid min-h-screen bg-[#f7f7f5] lg:grid-cols-[1.05fr_0.95fr]">

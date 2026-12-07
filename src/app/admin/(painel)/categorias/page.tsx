@@ -15,7 +15,7 @@ export default async function AdminCategoriesPage({
   searchParams: Promise<{ ok?: string; erro?: string }>;
 }) {
   const params = await searchParams;
-  const categories = listCategories({
+  const categories = await listCategories({
     includeInactive: true,
     countActiveOnly: false,
   });

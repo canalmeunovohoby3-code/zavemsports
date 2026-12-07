@@ -36,10 +36,10 @@ const reverseKeyMap = Object.fromEntries(
 
 const fallbacks: StoreSettings = defaultStoreSettings;
 
-export function getSettings(): StoreSettings {
-  const rows = getDb()
+export async function getSettings(): Promise<StoreSettings> {
+  const rows = await getDb()
     .prepare("SELECT key, value FROM settings")
-    .all() as SettingRow[];
+    .all<SettingRow>();
 
   const settings = { ...fallbacks };
 
@@ -51,23 +51,23 @@ export function getSettings(): StoreSettings {
   return settings;
 }
 
-export function updateSettings(values: Partial<StoreSettings>) {
+export async function updateSettings(values: Partial<StoreSettings>) {
   const db = getDb();
-  const statement = db.prepare(`
-    INSERT INTO settings (key, value, updated_at)
-    VALUES (?, ?, ?)
-    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-  `);
   const now = new Date().toISOString();
 
-  const run = db.transaction(() => {
+  const run = db.transaction(async (tx) => {
+    const statement = tx.prepare(`
+      INSERT INTO settings (key, value, updated_at)
+      VALUES (?, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+    `);
     for (const [key, value] of Object.entries(values)) {
       if (value == null) continue;
       const dbKey = reverseKeyMap[key as keyof StoreSettings];
       if (!dbKey) continue;
-      statement.run(dbKey, value, now);
+      await statement.run(dbKey, value, now);
     }
   });
 
-  run();
+  await run();
 }

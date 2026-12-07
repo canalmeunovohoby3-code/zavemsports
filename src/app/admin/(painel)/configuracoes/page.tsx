@@ -9,8 +9,8 @@ import { SHIPPING_NOTICE } from "@/lib/shipping";
 
 export const metadata = { title: "Configurações" };
 
-export default function AdminSettingsPage() {
-  const settings = getSettings();
+export default async function AdminSettingsPage() {
+  const settings = await getSettings();
   const payment = getPaymentProviderStatus();
   const whatsappPending = isWhatsAppPending(settings);
 

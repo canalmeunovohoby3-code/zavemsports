@@ -162,7 +162,7 @@ export async function updateSettingsAction(
     };
   }
 
-  updateSettings({
+  await updateSettings({
     announcement: data.announcement,
     bannerEyebrow: data.bannerEyebrow,
     bannerTitle: data.bannerTitle,

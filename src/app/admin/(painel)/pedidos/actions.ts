@@ -15,7 +15,7 @@ export async function updateOrderStatusAction(formData: FormData) {
     redirect("/admin/pedidos?erro=Status%20inv%C3%A1lido.");
   }
 
-  const result = updateOrderStatus(orderId, status);
+  const result = await updateOrderStatus(orderId, status);
   if (!result.ok) {
     redirect(
       `/admin/pedidos/${orderId}?erro=${encodeURIComponent(result.error ?? "Não foi possível atualizar.")}`,

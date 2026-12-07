@@ -35,11 +35,11 @@ export default async function AdminProductsPage({
       : undefined;
   const categoryId = params.categoria ? Number(params.categoria) : undefined;
 
-  const categories = listCategories({
+  const categories = await listCategories({
     includeInactive: true,
     countActiveOnly: false,
   });
-  const products = listAdminProducts({
+  const products = await listAdminProducts({
     query: query || undefined,
     status,
     categoryId:

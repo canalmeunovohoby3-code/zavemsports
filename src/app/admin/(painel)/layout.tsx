@@ -6,7 +6,7 @@ export default async function AdminPanelLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const admin = await requireAdmin();
-  const settings = getSettings();
+  const settings = await getSettings();
 
   return (
     <AdminShell

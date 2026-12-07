@@ -3,7 +3,11 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { ImagePlus, Loader2, Upload, X } from "lucide-react";
-import { isHttpImageUrl, uploadImageFile } from "@/lib/client-upload";
+import {
+  isHttpImageUrl,
+  uploadImageFile,
+  type UploadFolder,
+} from "@/lib/client-upload";
 import { cn } from "@/lib/cn";
 
 type SingleImageInputProps = {
@@ -12,6 +16,7 @@ type SingleImageInputProps = {
   label?: string;
   hint?: string;
   fit?: "cover" | "contain";
+  folder?: UploadFolder;
 };
 
 export function SingleImageInput({
@@ -20,6 +25,7 @@ export function SingleImageInput({
   label = "Imagem",
   hint,
   fit = "cover",
+  folder = "brand",
 }: SingleImageInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -32,7 +38,7 @@ export function SingleImageInput({
     setError("");
     setUploading(true);
     try {
-      const result = await uploadImageFile(file);
+      const result = await uploadImageFile(file, folder);
       onChange(result.url);
     } catch (uploadError) {
       setError(

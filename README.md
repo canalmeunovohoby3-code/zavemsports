@@ -1,6 +1,6 @@
 # ZEVEN SPORTS — Loja virtual
 
-Loja virtual completa da ZEVEN SPORTS, construída com Next.js 16, React 19, Tailwind CSS 4 e SQLite. O projeto sai de fábrica **sem produtos, sem preços e sem imagens de catálogo**: o catálogo é criado pelo painel administrativo, com o conteúdo real fornecido pela loja.
+Loja virtual completa da ZEVEN SPORTS, construída com Next.js 16, React 19, Tailwind CSS 4, Supabase Postgres e Supabase Storage. O projeto sai de fábrica **sem produtos, sem preços e sem imagens de catálogo**: o catálogo é criado pelo painel administrativo, com o conteúdo real fornecido pela loja.
 
 ## Direção visual
 
@@ -9,14 +9,14 @@ Loja virtual completa da ZEVEN SPORTS, construída com Next.js 16, React 19, Tai
 - Verde-limão `#ACFA04` em botões, etiquetas e pequenos detalhes de marca.
 - Cabeçalho branco com busca, navegação por categoria e sacola.
 - Home organizada como e-commerce: banner comercial largo, vitrines de produtos logo no início, categorias visuais, benefícios e bloco institucional no fim da página.
-- O painel administrativo permanece em tema escuro para leitura operacional, sem alterar as funcionalidades.
+- O painel administrativo segue o mesmo tema claro da loja, com verde-limão como destaque.
 - Fotos editoriais de Pexels/Unsplash são temporárias e substituíveis. Nenhum produto fictício é publicado.
 
 ## Requisitos
 
 - Node.js 22 ou superior
 - NPM 10 ou superior
-- Sistema com disco persistente para o banco SQLite e os uploads
+- Projeto Supabase com Postgres e bucket `media` no Storage
 
 ## Como rodar
 
@@ -52,7 +52,8 @@ npm run admin:create # cria o primeiro administrador (executar uma única vez)
 
 - **Next.js 16 / App Router / React 19**: páginas da loja, painel administrativo e Server Actions.
 - **Tailwind CSS 4**: design system em `src/app/globals.css`.
-- **SQLite + better-sqlite3**: banco local em `data/zeven.db`, sem serviço externo.
+- **Supabase Postgres + pg**: banco principal, com RLS ativo e acesso somente pelo servidor.
+- **Supabase Storage**: bucket público `media`, com uploads restritos ao servidor.
 - **Sharp**: validação e conversão das imagens enviadas para WebP.
 - **bcryptjs + sessões em banco**: autenticação administrativa com cookie `httpOnly`.
 - **Zod**: validação de formulários e dados no servidor.
@@ -63,12 +64,15 @@ Estrutura principal:
 src/
   app/
     (store)/          loja pública
-    admin/            login, setup e painel protegido
+    admin/            login e painel protegido
     api/              uploads e mídia
   components/         UI da loja e do painel
   config/site.ts      identidade e padrões centralizados
   lib/                banco, consultas, sessão, pedidos, validação
-  data/               banco e uploads (não versionados)
+supabase/
+  migrations/         schema, RLS e seed do Postgres
+scripts/              migração, criação de admin e acesso demo
+data/                 legado SQLite/uploads antigos (não versionados)
 ```
 
 ## Configuração centralizada
@@ -158,15 +162,23 @@ Antes de criar o acesso definitivo com `npm run admin:create`, remova o acesso d
 
 ## Uploads
 
-- Imagens são validadas, convertidas para WebP e salvas em `data/uploads`.
+- Imagens são validadas, convertidas para WebP qualidade 84 e enviadas ao bucket público `media`.
+- Pastas: `products/`, `categories/`, `sections/` e `brand/`.
 - Limite: 8 MB por arquivo; formatos JPG, PNG, WEBP e AVIF.
-- Servidas por `/api/media/[arquivo]` com cache imutável.
+- Leitura pública pelo Storage; escrita/exclusão apenas com `service_role` no servidor.
 - A rota de upload exige sessão administrativa e valida a origem da requisição.
-- Em produção, use **disco persistente** ou migre a função de storage para S3/Cloudinary. Arquivos removidos de um produto não são apagados automaticamente do disco; faça limpeza periódica se necessário.
+- `/api/media/[arquivo]` permanece apenas para leitura de uploads legados locais.
+- Arquivos removidos de um produto não são apagados automaticamente do bucket; faça limpeza periódica se necessário.
 
 ## Banco de dados
 
-Arquivo padrão: `data/zeven.db` (SQLite, WAL). As tabelas são criadas de forma idempotente no primeiro acesso:
+Banco principal: Supabase Postgres, configurado por `DATABASE_URL` (pooler) e `DIRECT_URL` (migrações). O schema versionado fica em `supabase/migrations/` e é aplicado com:
+
+```bash
+npm run supabase:apply
+```
+
+Tabelas:
 
 - `users`, `admin_sessions`
 - `categories`, `products`, `product_images`, `product_variants`
@@ -175,7 +187,7 @@ Arquivo padrão: `data/zeven.db` (SQLite, WAL). As tabelas são criadas de forma
 - `settings`
 - `home_sections`, `home_section_products`
 
-Para reiniciar o ambiente de desenvolvimento, pare o servidor e remova a pasta `data/` (isso apaga catálogo, pedidos e uploads). **Nunca faça isso em produção sem backup.**
+Todas as tabelas têm RLS ativo e nenhuma política pública; o acesso ocorre somente pelo servidor. O SQLite antigo em `data/zeven.db` é preservado apenas como backup legado e não é mais usado pela aplicação.
 
 ## Segurança
 
@@ -188,32 +200,35 @@ Para reiniciar o ambiente de desenvolvimento, pare o servidor e remova a pasta `
 - JSON-LD é escapado para evitar injeção via conteúdo administrativo.
 - Cabeçalhos `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` e `Permissions-Policy`.
 - Cookie de sessão fica `secure` em produção. Use HTTPS.
+- RLS ativo em todas as tabelas, sem políticas públicas; `SUPABASE_SERVICE_ROLE_KEY` e `DATABASE_URL` nunca vão para o cliente.
+- Bucket `media` tem leitura pública e escrita somente via servidor.
 - **Crie o administrador via CLI** (`npm run admin:create`) antes de liberar o painel. Não existe rota pública de cadastro administrativo.
 - O papel `role` é verificado no login e na validação de cada sessão; somente usuários `admin` acessam o painel.
 - No modo demonstração da Vercel, todas as rotas administrativas e `/api/admin/*` são bloqueadas antes de qualquer acesso ao banco.
 
 ## Deploy e operação
 
-Recomendado: VPS/Node.js com disco persistente, atrás de proxy HTTPS (Nginx/Caddy).
+Recomendado: Vercel/Node.js com Supabase Postgres + Storage.
 
 ```bash
 npm ci
+npm run supabase:apply
 npm run build
 npm start
 ```
 
 - Defina `NEXT_PUBLIC_SITE_URL` com a URL pública.
-- Defina `DATABASE_PATH` e `UPLOAD_DIR` para caminhos persistentes fora da pasta de build.
-- Faça backup periódico de `data/zeven.db` e `data/uploads`.
-- **Não use Vercel/serverless** com SQLite e uploads locais: o sistema de arquivos não é persistente. Se for necessário serverless, migre o banco para Postgres e os uploads para storage externo.
+- Defina `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `DIRECT_URL` e `SUPABASE_STORAGE_BUCKET=media`.
+- O modo demo é automático na Vercel. Após a virada definitiva, use `STORE_DEMO_MODE=false` ou `STORE_DEMO_DISABLE=true` para a loja usar o Postgres real.
+- Faça backup periódico pelo painel do Supabase.
 - Configure um gateway de pagamento apenas depois de credenciais reais e revisão do fluxo.
 
-### Demonstração pública na Vercel (sem SQLite)
+### Demonstração pública na Vercel (sem banco)
 
 Para publicar a loja apenas para apresentação, sem banco persistente:
 
 1. Na Vercel, configure apenas `NEXT_PUBLIC_SITE_URL=https://seu-endereco.vercel.app`.
-2. Não configure `DATABASE_PATH` nem `UPLOAD_DIR` para essa demonstração.
+2. Não é necessário configurar Supabase para a demonstração: o modo demo não consulta banco.
 3. Faça o deploy normalmente. A Vercel define `VERCEL=1` automaticamente, ativando o modo demo sem configuração manual.
 
 Para forçar o modo demo fora da Vercel, use `STORE_DEMO_MODE=true`. Para desativar explicitamente, inclusive na Vercel, use `STORE_DEMO_MODE=false` ou `STORE_DEMO_DISABLE=true`.
@@ -222,12 +237,12 @@ No modo demo:
 
 - A loja pública usa dados versionados em `src/lib/demo-data.ts`.
 - São carregadas as seis categorias e as seis vitrines, sem produtos.
-- Nenhuma consulta, migração ou criação de arquivo SQLite é executada.
-- Nenhum upload local é necessário; todas as imagens usadas estão em `public/`.
+- Nenhuma consulta ao Postgres ou criação de arquivos é executada.
+- Nenhum upload é necessário; todas as imagens usadas estão em `public/`.
 - `/admin`, `/admin/login` e `/api/admin/*` ficam bloqueados com uma mensagem própria.
 - Checkout e consulta de pedidos ficam indisponíveis.
 
-Para desativar, defina `STORE_DEMO_MODE=false` ou `STORE_DEMO_DISABLE=true` e faça novo deploy. **Nunca desative o modo demo na Vercel enquanto o projeto depender de SQLite local.**
+Para ativar a loja real com Postgres na Vercel, configure as variáveis do Supabase e defina `STORE_DEMO_MODE=false` ou `STORE_DEMO_DISABLE=true`.
 
 ## O que ainda depende da cliente
 

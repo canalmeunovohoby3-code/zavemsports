@@ -13,3 +13,5 @@ data/uploads/*
 !data/uploads/.gitkeep
 tsconfig.tsbuildinfo
 audit/
+
+supabase/.temp/

@@ -11,13 +11,13 @@ import {
 
 export const metadata = { title: "Nova vitrine" };
 
-export default function NewHomeSectionPage() {
-  const categories = listCategories({
+export default async function NewHomeSectionPage() {
+  const categories = await listCategories({
     includeInactive: true,
     countActiveOnly: false,
   });
-  const products = listAdminProducts();
-  const nextSortOrder = getNextHomeSectionSortOrder();
+  const products = await listAdminProducts();
+  const nextSortOrder = await getNextHomeSectionSortOrder();
 
   return (
     <div className="space-y-6">

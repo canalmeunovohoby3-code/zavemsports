@@ -97,7 +97,7 @@ export async function placeOrderAction(
   const { OrderError, placeOrder } = await import("@/lib/orders");
 
   try {
-    const order = placeOrder({
+    const order = await placeOrder({
       ...parsed.data,
       items,
       expectedSubtotalCents,

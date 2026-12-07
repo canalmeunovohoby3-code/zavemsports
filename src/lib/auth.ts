@@ -59,12 +59,14 @@ export async function createSession(
   const tokenHash = hashToken(token);
   const expiresAt = Date.now() + durationMs;
 
-  db.prepare(
-    "DELETE FROM admin_sessions WHERE expires_at <= ?",
-  ).run(Date.now());
-  db.prepare(
-    "INSERT INTO admin_sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
-  ).run(tokenHash, userId, expiresAt, new Date().toISOString());
+  await db
+    .prepare("DELETE FROM admin_sessions WHERE expires_at <= ?")
+    .run(Date.now());
+  await db
+    .prepare(
+      "INSERT INTO admin_sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
+    )
+    .run(tokenHash, userId, expiresAt, new Date().toISOString());
 
   const store = await cookies();
   store.set(SESSION_COOKIE, token, cookieOptions(durationMs));
@@ -74,7 +76,7 @@ export async function destroySession() {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (token) {
-    getDb()
+    await getDb()
       .prepare("DELETE FROM admin_sessions WHERE token_hash = ?")
       .run(hashToken(token));
   }
@@ -86,27 +88,25 @@ export async function getCurrentAdmin(): Promise<AdminUser | null> {
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
-  const row = getDb()
+  const row = await getDb()
     .prepare(
-      `SELECT u.id, u.name, u.email, u.role, s.expires_at AS expiresAt
+      `SELECT u.id, u.name, u.email, u.role, s.expires_at AS "expiresAt"
        FROM admin_sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ?`,
     )
-    .get(hashToken(token)) as
-    | {
-        id: number;
-        name: string;
-        email: string;
-        role: string;
-        expiresAt: number;
-      }
-    | undefined;
+    .get<{
+      id: number;
+      name: string;
+      email: string;
+      role: string;
+      expiresAt: number;
+    }>(hashToken(token));
 
   if (!row) return null;
 
   if (Number(row.expiresAt) <= Date.now()) {
-    getDb()
+    await getDb()
       .prepare("DELETE FROM admin_sessions WHERE token_hash = ?")
       .run(hashToken(token));
     return null;
@@ -115,7 +115,7 @@ export async function getCurrentAdmin(): Promise<AdminUser | null> {
   const role = resolveAdminRole(row.role);
   if (!role) {
     if (row.role === "demo_admin") {
-      getDb()
+      await getDb()
         .prepare("DELETE FROM admin_sessions WHERE token_hash = ?")
         .run(hashToken(token));
     }
@@ -137,15 +137,15 @@ export async function redirectIfAuthenticated() {
 }
 
 export async function hasAdminUser() {
-  return countUsers() > 0;
+  return (await countUsers()) > 0;
 }
 
 export async function verifyCredentials(email: string, password: string) {
-  const user = getDb()
+  const user = await getDb()
     .prepare(
-      "SELECT id, name, email, password_hash, role FROM users WHERE email = ? COLLATE NOCASE",
+      "SELECT id, name, email, password_hash, role FROM users WHERE lower(email) = lower(?)",
     )
-    .get(email) as UserRow | undefined;
+    .get<UserRow>(email);
 
   if (!user) return null;
   const role = resolveAdminRole(user.role);
@@ -165,9 +165,9 @@ export async function changeAdminPassword(
   currentPassword: string,
   newPassword: string,
 ) {
-  const user = getDb()
+  const user = await getDb()
     .prepare("SELECT password_hash FROM users WHERE id = ?")
-    .get(userId) as { password_hash: string } | undefined;
+    .get<{ password_hash: string }>(userId);
   if (!user) return { ok: false as const, error: "Usuário não encontrado." };
 
   const valid = await compare(currentPassword, user.password_hash);
@@ -176,10 +176,12 @@ export async function changeAdminPassword(
   }
 
   const passwordHash = await hash(newPassword, 12);
-  getDb()
+  await getDb()
     .prepare("UPDATE users SET password_hash = ? WHERE id = ?")
     .run(passwordHash, userId);
-  getDb().prepare("DELETE FROM admin_sessions WHERE user_id = ?").run(userId);
+  await getDb()
+    .prepare("DELETE FROM admin_sessions WHERE user_id = ?")
+    .run(userId);
   return { ok: true as const };
 }
 

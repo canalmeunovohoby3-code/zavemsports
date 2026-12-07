@@ -11,7 +11,11 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { isHttpImageUrl, uploadImageFile } from "@/lib/client-upload";
+import {
+  isHttpImageUrl,
+  uploadImageFile,
+  type UploadFolder,
+} from "@/lib/client-upload";
 
 export type AdminImage = { url: string; alt: string };
 
@@ -20,6 +24,7 @@ type ImageListInputProps = {
   onChange: (images: AdminImage[]) => void;
   max?: number;
   productName?: string;
+  folder?: UploadFolder;
 };
 
 export function ImageListInput({
@@ -27,6 +32,7 @@ export function ImageListInput({
   onChange,
   max = 10,
   productName = "",
+  folder = "products",
 }: ImageListInputProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -40,7 +46,7 @@ export function ImageListInput({
     const next = [...value];
     try {
       for (const file of Array.from(files).slice(0, max - value.length)) {
-        const result = await uploadImageFile(file);
+        const result = await uploadImageFile(file, folder);
         next.push({ url: result.url, alt: productName });
       }
       onChange(next);

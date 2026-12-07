@@ -6,8 +6,8 @@ import { formatDateTime, formatPhone, formatPrice } from "@/lib/format";
 
 export const metadata = { title: "Clientes" };
 
-export default function AdminCustomersPage() {
-  const customers = listCustomers();
+export default async function AdminCustomersPage() {
+  const customers = await listCustomers();
 
   return (
     <div className="space-y-6">

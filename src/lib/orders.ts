@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from "node:crypto";
 import type { OrderStatus, PaymentMethod } from "@/config/site";
-import { getDb } from "@/lib/db";
+import { getDb, type Db } from "@/lib/db";
 import { onlyDigits } from "@/lib/format";
 
 export class OrderError extends Error {
@@ -37,13 +37,12 @@ type VariantProductRow = {
   productName: string;
   productSlug: string;
   priceCents: number;
-  productActive: number;
-  categoryActive: number;
+  productActive: boolean;
+  categoryActive: boolean;
   imageUrl: string | null;
 };
 
-function generateOrderNumber() {
-  const db = getDb();
+async function generateOrderNumber(db: Db) {
   const date = new Date();
   const stamp = [
     date.getFullYear(),
@@ -54,44 +53,45 @@ function generateOrderNumber() {
   for (let attempt = 0; attempt < 20; attempt += 1) {
     const suffix = String(randomInt(1000, 10000));
     const candidate = `ZV-${stamp}-${suffix}`;
-    const exists = db
+    const exists = await db
       .prepare("SELECT id FROM orders WHERE order_number = ?")
-      .get(candidate);
+      .get<{ id: number }>(candidate);
     if (!exists) return candidate;
   }
 
   return `ZV-${stamp}-${Date.now().toString().slice(-6)}`;
 }
 
-export function placeOrder(input: PlaceOrderInput) {
+export async function placeOrder(input: PlaceOrderInput) {
   const db = getDb();
 
-  const run = db.transaction(() => {
+  const run = db.transaction(async (tx) => {
     const rows: VariantProductRow[] = [];
 
     for (const item of input.items) {
-      const row = db
+      const row = await tx
         .prepare(
           `SELECT
-            v.id AS variantId,
-            v.product_id AS productId,
+            v.id AS "variantId",
+            v.product_id AS "productId",
             v.size,
             v.stock,
-            p.name AS productName,
-            p.slug AS productSlug,
-            p.price_cents AS priceCents,
-            p.is_active AS productActive,
-            c.is_active AS categoryActive,
+            p.name AS "productName",
+            p.slug AS "productSlug",
+            p.price_cents AS "priceCents",
+            p.is_active AS "productActive",
+            c.is_active AS "categoryActive",
             (
               SELECT i.url FROM product_images i
               WHERE i.product_id = p.id ORDER BY i.sort_order, i.id LIMIT 1
-            ) AS imageUrl
+            ) AS "imageUrl"
            FROM product_variants v
            JOIN products p ON p.id = v.product_id
            JOIN categories c ON c.id = p.category_id
-           WHERE v.id = ?`,
+           WHERE v.id = ?
+           FOR UPDATE OF v`,
         )
-        .get(item.variantId) as VariantProductRow | undefined;
+        .get<VariantProductRow>(item.variantId);
 
       if (!row) {
         throw new OrderError(
@@ -132,20 +132,20 @@ export function placeOrder(input: PlaceOrderInput) {
       );
     }
 
-    let customer = db
-      .prepare("SELECT id FROM customers WHERE email = ? COLLATE NOCASE")
-      .get(input.customerEmail) as { id: number } | undefined;
+    let customer = await tx
+      .prepare("SELECT id FROM customers WHERE lower(email) = lower(?)")
+      .get<{ id: number }>(input.customerEmail);
 
     const now = new Date().toISOString();
 
     if (customer) {
-      db.prepare(
-        "UPDATE customers SET name = ?, phone = ? WHERE id = ?",
-      ).run(input.customerName, input.customerPhone, customer.id);
+      await tx
+        .prepare("UPDATE customers SET name = ?, phone = ? WHERE id = ?")
+        .run(input.customerName, input.customerPhone, customer.id);
     } else {
-      const result = db
+      const result = await tx
         .prepare(
-          "INSERT INTO customers (name, email, phone, document, created_at) VALUES (?, ?, ?, '', ?)",
+          "INSERT INTO customers (name, email, phone, document, created_at) VALUES (?, ?, ?, '', ?) RETURNING id",
         )
         .run(
           input.customerName,
@@ -156,10 +156,10 @@ export function placeOrder(input: PlaceOrderInput) {
       customer = { id: Number(result.lastInsertRowid) };
     }
 
-    const orderNumber = generateOrderNumber();
+    const orderNumber = await generateOrderNumber(tx);
     const publicToken = randomBytes(24).toString("hex");
 
-    const orderResult = db
+    const orderResult = await tx
       .prepare(
         `INSERT INTO orders
           (order_number, public_token, customer_id, status, payment_method,
@@ -169,7 +169,8 @@ export function placeOrder(input: PlaceOrderInput) {
            address_neighborhood, address_city, address_state, notes,
            created_at, updated_at)
          VALUES (?, ?, ?, 'pending_payment', ?, 'a_calcular', NULL, ?, ?,
-           ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         RETURNING id`,
       )
       .run(
         orderNumber,
@@ -194,20 +195,20 @@ export function placeOrder(input: PlaceOrderInput) {
       );
 
     const orderId = Number(orderResult.lastInsertRowid);
-    const insertItem = db.prepare(
+    const insertItem = tx.prepare(
       `INSERT INTO order_items
         (order_id, product_id, variant_id, product_name, product_slug,
          image_url, size, unit_price_cents, quantity, line_total_cents)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
-    const decrementStock = db.prepare(
+    const decrementStock = tx.prepare(
       "UPDATE product_variants SET stock = stock - ? WHERE id = ? AND stock >= ?",
     );
 
-    rows.forEach((row, index) => {
+    for (const [index, row] of rows.entries()) {
       const quantity = input.items[index].quantity;
       const lineTotal = row.priceCents * quantity;
-      insertItem.run(
+      await insertItem.run(
         orderId,
         row.productId,
         row.variantId,
@@ -219,19 +220,23 @@ export function placeOrder(input: PlaceOrderInput) {
         quantity,
         lineTotal,
       );
-      const result = decrementStock.run(quantity, row.variantId, quantity);
+      const result = await decrementStock.run(
+        quantity,
+        row.variantId,
+        quantity,
+      );
       if (result.changes !== 1) {
         throw new OrderError(
           `O estoque de "${row.productName}" (${row.size}) foi alterado. Revise o carrinho.`,
           "STOCK_CHANGED",
         );
       }
-    });
+    }
 
     return { orderNumber, publicToken, orderId, subtotalCents };
   });
 
-  return run.immediate();
+  return run();
 }
 
 export const orderStatusTransitions: Record<OrderStatus, OrderStatus[]> = {
@@ -243,54 +248,53 @@ export const orderStatusTransitions: Record<OrderStatus, OrderStatus[]> = {
   canceled: [],
 };
 
-export function updateOrderStatus(orderId: number, nextStatus: OrderStatus) {
-  const db = getDb();
-  const order = db
-    .prepare("SELECT id, status FROM orders WHERE id = ?")
-    .get(orderId) as { id: number; status: OrderStatus } | undefined;
+export async function updateOrderStatus(
+  orderId: number,
+  nextStatus: OrderStatus,
+) {
+  const run = getDb().transaction(async (tx) => {
+    const order = await tx
+      .prepare("SELECT id, status FROM orders WHERE id = ? FOR UPDATE")
+      .get<{ id: number; status: OrderStatus }>(orderId);
 
-  if (!order) {
-    return { ok: false as const, error: "Pedido não encontrado." };
-  }
+    if (!order) {
+      return { ok: false as const, error: "Pedido não encontrado." };
+    }
 
-  if (order.status === nextStatus) {
-    return { ok: true as const };
-  }
+    if (order.status === nextStatus) {
+      return { ok: true as const };
+    }
 
-  if (!orderStatusTransitions[order.status].includes(nextStatus)) {
-    return {
-      ok: false as const,
-      error: "Essa alteração de status não é permitida.",
-    };
-  }
+    if (!orderStatusTransitions[order.status].includes(nextStatus)) {
+      return {
+        ok: false as const,
+        error: "Essa alteração de status não é permitida.",
+      };
+    }
 
-  const run = db.transaction(() => {
     if (nextStatus === "canceled") {
-      const items = db
+      const items = await tx
         .prepare(
-          "SELECT variant_id AS variantId, quantity FROM order_items WHERE order_id = ?",
+          `SELECT variant_id AS "variantId", quantity
+           FROM order_items WHERE order_id = ?`,
         )
-        .all(orderId) as Array<{
-        variantId: number | null;
-        quantity: number;
-      }>;
-      const restore = db.prepare(
+        .all<{ variantId: number | null; quantity: number }>(orderId);
+      const restore = tx.prepare(
         "UPDATE product_variants SET stock = stock + ? WHERE id = ?",
       );
       for (const item of items) {
         if (item.variantId) {
-          restore.run(item.quantity, item.variantId);
+          await restore.run(item.quantity, item.variantId);
         }
       }
     }
 
-    db.prepare("UPDATE orders SET status = ?, updated_at = ? WHERE id = ?").run(
-      nextStatus,
-      new Date().toISOString(),
-      orderId,
-    );
+    await tx
+      .prepare("UPDATE orders SET status = ?, updated_at = ? WHERE id = ?")
+      .run(nextStatus, new Date().toISOString(), orderId);
+
+    return { ok: true as const };
   });
 
-  run.immediate();
-  return { ok: true as const };
+  return run();
 }

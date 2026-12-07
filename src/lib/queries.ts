@@ -1,4 +1,4 @@
-import { getDb } from "@/lib/db";
+import { getDb, type Db } from "@/lib/db";
 import type {
   AdminProduct,
   Category,
@@ -44,7 +44,7 @@ type ProductRow = {
   imageUrl: string | null;
   totalStock: number;
   sizesCsv: string | null;
-  createdAt: string;
+  createdAt: string | Date;
   description?: string;
   details?: string;
 };
@@ -72,14 +72,14 @@ const categorySelect = (countActiveOnly: boolean) => `
     c.description,
     c.audience,
     c.kind,
-    c.image_url AS imageUrl,
-    c.sort_order AS sortOrder,
-    c.is_active AS isActive,
+    c.image_url AS "imageUrl",
+    c.sort_order AS "sortOrder",
+    c.is_active AS "isActive",
     (
       SELECT COUNT(*) FROM products p
       WHERE p.category_id = c.id
-      ${countActiveOnly ? "AND p.is_active = 1" : ""}
-    ) AS productCount
+      ${countActiveOnly ? "AND p.is_active = true" : ""}
+    ) AS "productCount"
   FROM categories c
 `;
 
@@ -91,40 +91,43 @@ function mapCategory(row: CategoryRow): Category {
   };
 }
 
-export function listCategories(options?: {
+export async function listCategories(options?: {
   includeInactive?: boolean;
   countActiveOnly?: boolean;
 }) {
   const includeInactive = options?.includeInactive ?? false;
   const countActiveOnly = options?.countActiveOnly ?? !includeInactive;
-  const where = includeInactive ? "" : "WHERE c.is_active = 1";
-  const rows = getDb()
+  const where = includeInactive ? "" : "WHERE c.is_active = true";
+  const rows = await getDb()
     .prepare(
       `${categorySelect(countActiveOnly)} ${where} ORDER BY c.sort_order, c.id`,
     )
-    .all() as CategoryRow[];
+    .all<CategoryRow>();
   return rows.map(mapCategory);
 }
 
-export function getCategoryBySlug(slug: string, includeInactive = false) {
-  const row = getDb()
+export async function getCategoryBySlug(
+  slug: string,
+  includeInactive = false,
+) {
+  const row = await getDb()
     .prepare(
       `${categorySelect(true)} WHERE c.slug = ? ${
-        includeInactive ? "" : "AND c.is_active = 1"
+        includeInactive ? "" : "AND c.is_active = true"
       }`,
     )
-    .get(slug) as CategoryRow | undefined;
+    .get<CategoryRow>(slug);
   return row ? mapCategory(row) : null;
 }
 
-export function getCategoryById(id: number) {
-  const row = getDb()
+export async function getCategoryById(id: number) {
+  const row = await getDb()
     .prepare(`${categorySelect(false)} WHERE c.id = ?`)
-    .get(id) as CategoryRow | undefined;
+    .get<CategoryRow>(id);
   return row ? mapCategory(row) : null;
 }
 
-function uniqueSlug(
+async function uniqueSlug(
   table: "products" | "categories" | "home_sections",
   desired: string,
   excludeId?: number,
@@ -136,12 +139,12 @@ function uniqueSlug(
 
   while (true) {
     const row = excludeId
-      ? (db
+      ? await db
           .prepare(`SELECT id FROM ${table} WHERE slug = ? AND id != ?`)
-          .get(candidate, excludeId) as { id: number } | undefined)
-      : (db
+          .get<{ id: number }>(candidate, excludeId)
+      : await db
           .prepare(`SELECT id FROM ${table} WHERE slug = ?`)
-          .get(candidate) as { id: number } | undefined);
+          .get<{ id: number }>(candidate);
     if (!row) return candidate;
     candidate = `${base}-${suffix}`;
     suffix += 1;
@@ -158,15 +161,16 @@ export type CategoryInput = {
   isActive: boolean;
 };
 
-export function createCategory(input: CategoryInput) {
+export async function createCategory(input: CategoryInput) {
   const db = getDb();
   const now = new Date().toISOString();
-  const slug = uniqueSlug("categories", input.name);
-  const result = db
+  const slug = await uniqueSlug("categories", input.name);
+  const result = await db
     .prepare(
       `INSERT INTO categories
         (name, slug, description, audience, kind, image_url, sort_order, is_active, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       RETURNING id`,
     )
     .run(
       input.name,
@@ -176,44 +180,45 @@ export function createCategory(input: CategoryInput) {
       input.kind,
       input.imageUrl,
       input.sortOrder,
-      input.isActive ? 1 : 0,
+      input.isActive,
       now,
     );
   return Number(result.lastInsertRowid);
 }
 
-export function updateCategory(id: number, input: CategoryInput) {
-  const db = getDb();
-  db.prepare(
-    `UPDATE categories SET
-      name = ?, description = ?, audience = ?, kind = ?,
-      image_url = ?, sort_order = ?, is_active = ?
-     WHERE id = ?`,
-  ).run(
-    input.name,
-    input.description,
-    input.audience,
-    input.kind,
-    input.imageUrl,
-    input.sortOrder,
-    input.isActive ? 1 : 0,
-    id,
-  );
+export async function updateCategory(id: number, input: CategoryInput) {
+  await getDb()
+    .prepare(
+      `UPDATE categories SET
+        name = ?, description = ?, audience = ?, kind = ?,
+        image_url = ?, sort_order = ?, is_active = ?
+       WHERE id = ?`,
+    )
+    .run(
+      input.name,
+      input.description,
+      input.audience,
+      input.kind,
+      input.imageUrl,
+      input.sortOrder,
+      input.isActive,
+      id,
+    );
 }
 
-export function deleteCategory(id: number) {
+export async function deleteCategory(id: number) {
   const db = getDb();
-  const row = db
+  const row = await db
     .prepare("SELECT COUNT(*) AS count FROM products WHERE category_id = ?")
-    .get(id) as { count: number };
-  if (row.count > 0) {
+    .get<{ count: string }>(id);
+  if (Number(row?.count ?? 0) > 0) {
     return {
       ok: false as const,
       error:
         "Esta categoria possui produtos vinculados. Mova ou exclua os produtos antes de removê-la.",
     };
   }
-  db.prepare("DELETE FROM categories WHERE id = ?").run(id);
+  await db.prepare("DELETE FROM categories WHERE id = ?").run(id);
   return { ok: true as const };
 }
 
@@ -249,7 +254,7 @@ function mapProduct(row: ProductRow): ProductSummary {
     imageUrl: row.imageUrl ?? "",
     totalStock: Number(row.totalStock ?? 0),
     sizes: row.sizesCsv ? row.sizesCsv.split("|").filter(Boolean) : [],
-    createdAt: row.createdAt,
+    createdAt: new Date(row.createdAt).toISOString(),
   };
 }
 
@@ -258,46 +263,44 @@ const productSelect = `
     p.id,
     p.name,
     p.slug,
-    p.price_cents AS priceCents,
-    p.compare_at_cents AS compareAtCents,
-    p.is_active AS isActive,
-    p.is_featured AS isFeatured,
-    p.category_id AS categoryId,
-    c.name AS categoryName,
-    c.slug AS categorySlug,
-    c.audience AS categoryAudience,
-    c.kind AS categoryKind,
+    p.price_cents AS "priceCents",
+    p.compare_at_cents AS "compareAtCents",
+    p.is_active AS "isActive",
+    p.is_featured AS "isFeatured",
+    p.category_id AS "categoryId",
+    c.name AS "categoryName",
+    c.slug AS "categorySlug",
+    c.audience AS "categoryAudience",
+    c.kind AS "categoryKind",
     (
       SELECT i.url FROM product_images i
       WHERE i.product_id = p.id
       ORDER BY i.sort_order, i.id
       LIMIT 1
-    ) AS imageUrl,
+    ) AS "imageUrl",
     (
       SELECT COALESCE(SUM(v.stock), 0) FROM product_variants v
       WHERE v.product_id = p.id
-    ) AS totalStock,
+    ) AS "totalStock",
     (
-      SELECT GROUP_CONCAT(size, '|') FROM (
-        SELECT v.size FROM product_variants v
-        WHERE v.product_id = p.id AND v.stock > 0
-        ORDER BY v.sort_order, v.id
-      )
-    ) AS sizesCsv,
-    p.created_at AS createdAt
+      SELECT string_agg(v.size, '|' ORDER BY v.sort_order, v.id)
+      FROM product_variants v
+      WHERE v.product_id = p.id AND v.stock > 0
+    ) AS "sizesCsv",
+    p.created_at AS "createdAt"
   FROM products p
   JOIN categories c ON c.id = p.category_id
 `;
 
-export function listProducts(options: ListProductsOptions = {}) {
+export async function listProducts(options: ListProductsOptions = {}) {
   const conditions: string[] = [];
   const params: Array<string | number> = [];
 
   if (!options.includeInactive) {
-    conditions.push("p.is_active = 1");
+    conditions.push("p.is_active = true");
   }
   if (!options.includeInactiveCategories) {
-    conditions.push("c.is_active = 1");
+    conditions.push("c.is_active = true");
   }
   if (options.categoryId) {
     conditions.push("p.category_id = ?");
@@ -308,7 +311,7 @@ export function listProducts(options: ListProductsOptions = {}) {
     params.push(options.categorySlug);
   }
   if (options.featured) {
-    conditions.push("p.is_featured = 1");
+    conditions.push("p.is_featured = true");
   }
   if (options.audience) {
     conditions.push("c.audience = ?");
@@ -327,7 +330,7 @@ export function listProducts(options: ListProductsOptions = {}) {
   if (options.query?.trim()) {
     const term = `%${options.query.trim()}%`;
     conditions.push(
-      "(p.name LIKE ? OR p.description LIKE ? OR c.name LIKE ?)",
+      "(p.name ILIKE ? OR p.description ILIKE ? OR c.name ILIKE ?)",
     );
     params.push(term, term, term);
   }
@@ -338,59 +341,66 @@ export function listProducts(options: ListProductsOptions = {}) {
       : options.sort === "price-desc"
         ? "p.price_cents DESC, p.id DESC"
         : options.sort === "name"
-          ? "p.name COLLATE NOCASE ASC"
+          ? "lower(p.name) ASC"
           : "p.created_at DESC, p.id DESC";
 
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
   const limit = options.limit ? `LIMIT ${Math.max(1, options.limit)}` : "";
 
-  const rows = getDb()
+  const rows = await getDb()
     .prepare(`${productSelect} ${where} ORDER BY ${orderBy} ${limit}`)
-    .all(...params) as ProductRow[];
+    .all<ProductRow>(...params);
 
   return rows.map(mapProduct);
 }
 
-export function getProductBySlug(slug: string, includeInactive = false) {
-  const row = getDb()
+export async function getProductBySlug(
+  slug: string,
+  includeInactive = false,
+) {
+  const row = await getDb()
     .prepare(
       `SELECT p.description, p.details, ${productSelect
         .replace("SELECT", "")
         .replace(/^\s*/, "")} WHERE p.slug = ? ${
-        includeInactive ? "" : "AND p.is_active = 1 AND c.is_active = 1"
+        includeInactive
+          ? ""
+          : "AND p.is_active = true AND c.is_active = true"
       }`,
     )
-    .get(slug) as ProductRow | undefined;
+    .get<ProductRow>(slug);
   if (!row) return null;
   return hydrateProduct(row);
 }
 
-export function getProductById(id: number) {
-  const row = getDb()
+export async function getProductById(id: number) {
+  const row = await getDb()
     .prepare(
       `SELECT p.description, p.details, ${productSelect
         .replace("SELECT", "")
         .replace(/^\s*/, "")} WHERE p.id = ?`,
     )
-    .get(id) as ProductRow | undefined;
+    .get<ProductRow>(id);
   if (!row) return null;
   return hydrateProduct(row);
 }
 
-function hydrateProduct(row: ProductRow): ProductDetail {
+async function hydrateProduct(row: ProductRow): Promise<ProductDetail> {
   const db = getDb();
-  const images = db
-    .prepare(
-      `SELECT id, url, alt, sort_order AS sortOrder
-       FROM product_images WHERE product_id = ? ORDER BY sort_order, id`,
-    )
-    .all(row.id) as ImageRow[];
-  const variants = db
-    .prepare(
-      `SELECT id, size, stock, sku, sort_order AS sortOrder
-       FROM product_variants WHERE product_id = ? ORDER BY sort_order, id`,
-    )
-    .all(row.id) as VariantRow[];
+  const [images, variants] = await Promise.all([
+    db
+      .prepare(
+        `SELECT id, url, alt, sort_order AS "sortOrder"
+         FROM product_images WHERE product_id = ? ORDER BY sort_order, id`,
+      )
+      .all<ImageRow>(row.id),
+    db
+      .prepare(
+        `SELECT id, size, stock, sku, sort_order AS "sortOrder"
+         FROM product_variants WHERE product_id = ? ORDER BY sort_order, id`,
+      )
+      .all<VariantRow>(row.id),
+  ]);
 
   return {
     ...mapProduct(row),
@@ -406,32 +416,32 @@ function hydrateProduct(row: ProductRow): ProductDetail {
   };
 }
 
-export function listAdminProducts(options?: {
+export async function listAdminProducts(options?: {
   query?: string;
   categoryId?: number;
   status?: "active" | "inactive";
 }) {
   const conditions: string[] = [];
-  const params: string[] = [];
+  const params: Array<string | number> = [];
 
   if (options?.query?.trim()) {
     const term = `%${options.query.trim()}%`;
-    conditions.push("(p.name LIKE ? OR p.slug LIKE ? OR c.name LIKE ?)");
+    conditions.push("(p.name ILIKE ? OR p.slug ILIKE ? OR c.name ILIKE ?)");
     params.push(term, term, term);
   }
   if (options?.categoryId) {
     conditions.push("p.category_id = ?");
-    params.push(String(options.categoryId));
+    params.push(options.categoryId);
   }
-  if (options?.status === "active") conditions.push("p.is_active = 1");
-  if (options?.status === "inactive") conditions.push("p.is_active = 0");
+  if (options?.status === "active") conditions.push("p.is_active = true");
+  if (options?.status === "inactive") conditions.push("p.is_active = false");
 
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
-  const rows = getDb()
+  const rows = await getDb()
     .prepare(
       `${productSelect} ${where} ORDER BY p.updated_at DESC, p.id DESC LIMIT 500`,
     )
-    .all(...params) as ProductRow[];
+    .all<ProductRow>(...params);
 
   return rows.map(mapProduct);
 }
@@ -449,18 +459,19 @@ export type ProductInput = {
   variants: Array<{ size: string; stock: number; sku: string }>;
 };
 
-export function createProduct(input: ProductInput) {
+export async function createProduct(input: ProductInput) {
   const db = getDb();
   const now = new Date().toISOString();
-  const slug = uniqueSlug("products", input.name);
+  const slug = await uniqueSlug("products", input.name);
 
-  const run = db.transaction(() => {
-    const result = db
+  const run = db.transaction(async (tx) => {
+    const result = await tx
       .prepare(
         `INSERT INTO products
           (name, slug, category_id, description, details, price_cents,
            compare_at_cents, is_active, is_featured, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         RETURNING id`,
       )
       .run(
         input.name,
@@ -470,32 +481,32 @@ export function createProduct(input: ProductInput) {
         input.details,
         input.priceCents,
         input.compareAtCents,
-        input.isActive ? 1 : 0,
-        input.isFeatured ? 1 : 0,
+        input.isActive,
+        input.isFeatured,
         now,
         now,
       );
     const productId = Number(result.lastInsertRowid);
 
-    const insertImage = db.prepare(
+    const insertImage = tx.prepare(
       "INSERT INTO product_images (product_id, url, alt, sort_order) VALUES (?, ?, ?, ?)",
     );
-    input.images.forEach((image, index) => {
-      insertImage.run(productId, image.url, image.alt, index);
-    });
+    for (const [index, image] of input.images.entries()) {
+      await insertImage.run(productId, image.url, image.alt, index);
+    }
 
-    const insertVariant = db.prepare(
+    const insertVariant = tx.prepare(
       "INSERT INTO product_variants (product_id, size, stock, sku, sort_order) VALUES (?, ?, ?, ?, ?)",
     );
-    input.variants.forEach((variant, index) => {
-      insertVariant.run(
+    for (const [index, variant] of input.variants.entries()) {
+      await insertVariant.run(
         productId,
         variant.size,
         variant.stock,
         variant.sku,
         index,
       );
-    });
+    }
 
     return productId;
   });
@@ -503,59 +514,61 @@ export function createProduct(input: ProductInput) {
   return run();
 }
 
-export function updateProduct(id: number, input: ProductInput) {
+export async function updateProduct(id: number, input: ProductInput) {
   const db = getDb();
   const now = new Date().toISOString();
 
-  const run = db.transaction(() => {
-    db.prepare(
-      `UPDATE products SET
-        name = ?, category_id = ?, description = ?, details = ?,
-        price_cents = ?, compare_at_cents = ?, is_active = ?,
-        is_featured = ?, updated_at = ?
-       WHERE id = ?`,
-    ).run(
-      input.name,
-      input.categoryId,
-      input.description,
-      input.details,
-      input.priceCents,
-      input.compareAtCents,
-      input.isActive ? 1 : 0,
-      input.isFeatured ? 1 : 0,
-      now,
-      id,
-    );
+  const run = db.transaction(async (tx) => {
+    await tx
+      .prepare(
+        `UPDATE products SET
+          name = ?, category_id = ?, description = ?, details = ?,
+          price_cents = ?, compare_at_cents = ?, is_active = ?,
+          is_featured = ?, updated_at = ?
+         WHERE id = ?`,
+      )
+      .run(
+        input.name,
+        input.categoryId,
+        input.description,
+        input.details,
+        input.priceCents,
+        input.compareAtCents,
+        input.isActive,
+        input.isFeatured,
+        now,
+        id,
+      );
 
-    db.prepare("DELETE FROM product_images WHERE product_id = ?").run(id);
-    const insertImage = db.prepare(
+    await tx.prepare("DELETE FROM product_images WHERE product_id = ?").run(id);
+    const insertImage = tx.prepare(
       "INSERT INTO product_images (product_id, url, alt, sort_order) VALUES (?, ?, ?, ?)",
     );
-    input.images.forEach((image, index) => {
-      insertImage.run(id, image.url, image.alt, index);
-    });
+    for (const [index, image] of input.images.entries()) {
+      await insertImage.run(id, image.url, image.alt, index);
+    }
 
-    const existing = db
+    const existing = await tx
       .prepare(
         "SELECT id, size FROM product_variants WHERE product_id = ? ORDER BY id",
       )
-      .all(id) as Array<{ id: number; size: string }>;
+      .all<{ id: number; size: string }>(id);
     const existingBySize = new Map(
       existing.map((variant) => [variant.size.toLowerCase(), variant.id]),
     );
     const keepIds = new Set<number>();
 
-    const updateVariant = db.prepare(
+    const updateVariant = tx.prepare(
       "UPDATE product_variants SET size = ?, stock = ?, sku = ?, sort_order = ? WHERE id = ?",
     );
-    const insertVariant = db.prepare(
-      "INSERT INTO product_variants (product_id, size, stock, sku, sort_order) VALUES (?, ?, ?, ?, ?)",
+    const insertVariant = tx.prepare(
+      "INSERT INTO product_variants (product_id, size, stock, sku, sort_order) VALUES (?, ?, ?, ?, ?) RETURNING id",
     );
 
-    input.variants.forEach((variant, index) => {
+    for (const [index, variant] of input.variants.entries()) {
       const existingId = existingBySize.get(variant.size.toLowerCase());
       if (existingId) {
-        updateVariant.run(
+        await updateVariant.run(
           variant.size,
           variant.stock,
           variant.sku,
@@ -564,7 +577,7 @@ export function updateProduct(id: number, input: ProductInput) {
         );
         keepIds.add(existingId);
       } else {
-        const result = insertVariant.run(
+        const result = await insertVariant.run(
           id,
           variant.size,
           variant.stock,
@@ -573,97 +586,98 @@ export function updateProduct(id: number, input: ProductInput) {
         );
         keepIds.add(Number(result.lastInsertRowid));
       }
-    });
+    }
 
-    const deleteVariant = db.prepare(
+    const deleteVariant = tx.prepare(
       "DELETE FROM product_variants WHERE id = ? AND product_id = ?",
     );
     for (const variant of existing) {
-      if (!keepIds.has(variant.id)) deleteVariant.run(variant.id, id);
+      if (!keepIds.has(variant.id)) {
+        await deleteVariant.run(variant.id, id);
+      }
     }
   });
 
-  run();
+  await run();
 }
 
-export function deleteProduct(id: number) {
-  getDb().prepare("DELETE FROM products WHERE id = ?").run(id);
+export async function deleteProduct(id: number) {
+  await getDb().prepare("DELETE FROM products WHERE id = ?").run(id);
 }
 
-export function listAvailableSizes() {
-  const rows = getDb()
+export async function listAvailableSizes() {
+  const rows = await getDb()
     .prepare(
       `SELECT DISTINCT v.size
        FROM product_variants v
-       JOIN products p ON p.id = v.product_id AND p.is_active = 1
-       JOIN categories c ON c.id = p.category_id AND c.is_active = 1
+       JOIN products p ON p.id = v.product_id AND p.is_active = true
+       JOIN categories c ON c.id = p.category_id AND c.is_active = true
        WHERE v.stock > 0
        ORDER BY v.size`,
     )
-    .all() as Array<{ size: string }>;
+    .all<{ size: string }>();
   return rows.map((row) => row.size);
 }
 
-export function listAvailableSizesByCategory(categoryId: number) {
-  const rows = getDb()
+export async function listAvailableSizesByCategory(categoryId: number) {
+  const rows = await getDb()
     .prepare(
       `SELECT DISTINCT v.size
        FROM product_variants v
-       JOIN products p ON p.id = v.product_id AND p.is_active = 1
+       JOIN products p ON p.id = v.product_id AND p.is_active = true
        WHERE v.stock > 0 AND p.category_id = ?
        ORDER BY v.size`,
     )
-    .all(categoryId) as Array<{ size: string }>;
+    .all<{ size: string }>(categoryId);
   return rows.map((row) => row.size);
 }
 
-export function getDashboardStats(): DashboardStats {
+export async function getDashboardStats(): Promise<DashboardStats> {
   const db = getDb();
-  const products = db
-    .prepare(
-      `SELECT
-        COUNT(*) AS totalProducts,
-        SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS activeProducts
-       FROM products`,
-    )
-    .get() as { totalProducts: number; activeProducts: number | null };
-
-  const orders = db
-    .prepare(
-      `SELECT
-        COUNT(*) AS totalOrders,
-        SUM(CASE WHEN status = 'pending_payment' THEN 1 ELSE 0 END) AS pendingOrders,
-        COALESCE(SUM(CASE WHEN status IN ('confirmed','processing','shipped','delivered')
-          THEN total_cents ELSE 0 END), 0) AS confirmedRevenueCents
-       FROM orders`,
-    )
-    .get() as {
-    totalOrders: number;
-    pendingOrders: number | null;
-    confirmedRevenueCents: number;
-  };
-
-  const lowStock = db
-    .prepare(
-      `SELECT COUNT(*) AS count
-       FROM product_variants v
-       JOIN products p ON p.id = v.product_id AND p.is_active = 1
-       WHERE v.stock <= 3`,
-    )
-    .get() as { count: number };
-
-  const customers = db
-    .prepare("SELECT COUNT(*) AS count FROM customers")
-    .get() as { count: number };
+  const [products, orders, lowStock, customers] = await Promise.all([
+    db
+      .prepare(
+        `SELECT
+          COUNT(*) AS "totalProducts",
+          SUM(CASE WHEN is_active THEN 1 ELSE 0 END) AS "activeProducts"
+         FROM products`,
+      )
+      .get<{ totalProducts: string; activeProducts: string | null }>(),
+    db
+      .prepare(
+        `SELECT
+          COUNT(*) AS "totalOrders",
+          SUM(CASE WHEN status = 'pending_payment' THEN 1 ELSE 0 END) AS "pendingOrders",
+          COALESCE(SUM(CASE WHEN status IN ('confirmed','processing','shipped','delivered')
+            THEN total_cents ELSE 0 END), 0) AS "confirmedRevenueCents"
+         FROM orders`,
+      )
+      .get<{
+        totalOrders: string;
+        pendingOrders: string | null;
+        confirmedRevenueCents: string;
+      }>(),
+    db
+      .prepare(
+        `SELECT COUNT(*) AS count
+         FROM product_variants v
+         JOIN products p ON p.id = v.product_id AND p.is_active = true
+         WHERE v.stock <= 3`,
+      )
+      .get<{ count: string }>(),
+    db
+      .prepare("SELECT COUNT(*) AS count FROM customers")
+      .get<{ count: string }>(),
+  ]);
 
   return {
-    activeProducts: Number(products.activeProducts ?? 0),
-    totalProducts: Number(products.totalProducts ?? 0),
-    pendingOrders: Number(orders.pendingOrders ?? 0),
-    totalOrders: Number(orders.totalOrders ?? 0),
-    lowStockVariants: Number(lowStock.count ?? 0),
-    customers: Number(customers.count ?? 0),
-    confirmedRevenueCents: Number(orders.confirmedRevenueCents ?? 0),
+    activeProducts: Number(products?.activeProducts ?? 0),
+    totalProducts: Number(products?.totalProducts ?? 0),
+    pendingOrders: Number(orders?.pendingOrders ?? 0),
+    totalOrders: Number(orders?.totalOrders ?? 0),
+    lowStockVariants: Number(lowStock?.count ?? 0),
+    customers: Number(customers?.count ?? 0),
+    confirmedRevenueCents: Number(orders?.confirmedRevenueCents ?? 0),
   };
 }
 
@@ -681,32 +695,32 @@ type OrderSummaryRow = {
   city: string;
   state: string;
   itemCount: number;
-  createdAt: string;
+  createdAt: string | Date;
 };
 
 const orderSummarySelect = `
   SELECT
     o.id,
-    o.order_number AS orderNumber,
+    o.order_number AS "orderNumber",
     o.status,
-    o.payment_method AS paymentMethod,
-    o.total_cents AS totalCents,
-    o.subtotal_cents AS subtotalCents,
-    o.shipping_cents AS shippingCents,
-    o.customer_name AS customerName,
-    o.customer_email AS customerEmail,
-    o.customer_phone AS customerPhone,
+    o.payment_method AS "paymentMethod",
+    o.total_cents AS "totalCents",
+    o.subtotal_cents AS "subtotalCents",
+    o.shipping_cents AS "shippingCents",
+    o.customer_name AS "customerName",
+    o.customer_email AS "customerEmail",
+    o.customer_phone AS "customerPhone",
     o.address_city AS city,
     o.address_state AS state,
     (
       SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi
       WHERE oi.order_id = o.id
-    ) AS itemCount,
-    o.created_at AS createdAt
+    ) AS "itemCount",
+    o.created_at AS "createdAt"
   FROM orders o
 `;
 
-export function listOrders(options?: {
+export async function listOrders(options?: {
   status?: OrderStatus;
   customerId?: number;
   query?: string;
@@ -726,38 +740,39 @@ export function listOrders(options?: {
   if (options?.query?.trim()) {
     const term = `%${options.query.trim()}%`;
     conditions.push(
-      "(o.order_number LIKE ? OR o.customer_name LIKE ? OR o.customer_email LIKE ?)",
+      "(o.order_number ILIKE ? OR o.customer_name ILIKE ? OR o.customer_email ILIKE ?)",
     );
     params.push(term, term, term);
   }
 
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
   const limit = options?.limit ?? 200;
-  const rows = getDb()
+  const rows = await getDb()
     .prepare(
       `${orderSummarySelect} ${where} ORDER BY o.created_at DESC, o.id DESC LIMIT ${Math.max(1, limit)}`,
     )
-    .all(...params) as OrderSummaryRow[];
+    .all<OrderSummaryRow>(...params);
 
   return rows.map((row) => ({
     ...row,
     shippingCents:
       row.shippingCents == null ? null : Number(row.shippingCents),
     itemCount: Number(row.itemCount),
+    createdAt: new Date(row.createdAt).toISOString(),
   }));
 }
 
-function getOrderItems(orderId: number): OrderItem[] {
-  const rows = getDb()
+async function getOrderItems(orderId: number): Promise<OrderItem[]> {
+  const rows = await getDb()
     .prepare(
       `SELECT
-        id, product_id AS productId, variant_id AS variantId,
-        product_name AS productName, product_slug AS productSlug,
-        image_url AS imageUrl, size, unit_price_cents AS unitPriceCents,
-        quantity, line_total_cents AS lineTotalCents
+        id, product_id AS "productId", variant_id AS "variantId",
+        product_name AS "productName", product_slug AS "productSlug",
+        image_url AS "imageUrl", size, unit_price_cents AS "unitPriceCents",
+        quantity, line_total_cents AS "lineTotalCents"
        FROM order_items WHERE order_id = ? ORDER BY id`,
     )
-    .all(orderId) as OrderItem[];
+    .all<OrderItem>(orderId);
   return rows.map((row) => ({
     ...row,
     unitPriceCents: Number(row.unitPriceCents),
@@ -766,7 +781,7 @@ function getOrderItems(orderId: number): OrderItem[] {
   }));
 }
 
-function mapOrderDetail(
+async function mapOrderDetail(
   row: OrderSummaryRow & {
     publicToken: string;
     addressCep: string;
@@ -778,148 +793,157 @@ function mapOrderDetail(
     addressState: string;
     notes: string;
     shippingMethod: string;
-    updatedAt: string;
+    updatedAt: string | Date;
   },
-): OrderDetail {
+): Promise<OrderDetail> {
   return {
     ...row,
     shippingCents: row.shippingCents == null ? null : Number(row.shippingCents),
     itemCount: Number(row.itemCount),
-    items: getOrderItems(row.id),
+    createdAt: new Date(row.createdAt).toISOString(),
+    updatedAt: new Date(row.updatedAt).toISOString(),
+    items: await getOrderItems(row.id),
   };
 }
 
 const orderDetailSelect = `
   SELECT
     o.id,
-    o.order_number AS orderNumber,
-    o.public_token AS publicToken,
+    o.order_number AS "orderNumber",
+    o.public_token AS "publicToken",
     o.status,
-    o.payment_method AS paymentMethod,
-    o.total_cents AS totalCents,
-    o.subtotal_cents AS subtotalCents,
-    o.shipping_cents AS shippingCents,
-    o.shipping_method AS shippingMethod,
-    o.customer_name AS customerName,
-    o.customer_email AS customerEmail,
-    o.customer_phone AS customerPhone,
-    o.address_cep AS addressCep,
-    o.address_street AS addressStreet,
-    o.address_number AS addressNumber,
-    o.address_complement AS addressComplement,
-    o.address_neighborhood AS addressNeighborhood,
-    o.address_city AS addressCity,
-    o.address_state AS addressState,
+    o.payment_method AS "paymentMethod",
+    o.total_cents AS "totalCents",
+    o.subtotal_cents AS "subtotalCents",
+    o.shipping_cents AS "shippingCents",
+    o.shipping_method AS "shippingMethod",
+    o.customer_name AS "customerName",
+    o.customer_email AS "customerEmail",
+    o.customer_phone AS "customerPhone",
+    o.address_cep AS "addressCep",
+    o.address_street AS "addressStreet",
+    o.address_number AS "addressNumber",
+    o.address_complement AS "addressComplement",
+    o.address_neighborhood AS "addressNeighborhood",
+    o.address_city AS "addressCity",
+    o.address_state AS "addressState",
     o.notes,
-    o.created_at AS createdAt,
-    o.updated_at AS updatedAt,
+    o.created_at AS "createdAt",
+    o.updated_at AS "updatedAt",
     (
       SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi
       WHERE oi.order_id = o.id
-    ) AS itemCount,
+    ) AS "itemCount",
     o.address_city AS city,
     o.address_state AS state
   FROM orders o
 `;
 
-export function getOrderById(id: number) {
-  const row = getDb()
+export async function getOrderById(id: number) {
+  const row = await getDb()
     .prepare(`${orderDetailSelect} WHERE o.id = ?`)
-    .get(id) as Parameters<typeof mapOrderDetail>[0] | undefined;
+    .get<Parameters<typeof mapOrderDetail>[0]>(id);
   return row ? mapOrderDetail(row) : null;
 }
 
-export function getOrderByToken(token: string) {
+export async function getOrderByToken(token: string) {
   if (!/^[a-f0-9]{48}$/.test(token)) return null;
-  const row = getDb()
+  const row = await getDb()
     .prepare(`${orderDetailSelect} WHERE o.public_token = ?`)
-    .get(token) as Parameters<typeof mapOrderDetail>[0] | undefined;
+    .get<Parameters<typeof mapOrderDetail>[0]>(token);
   return row ? mapOrderDetail(row) : null;
 }
 
-export function findOrderForTracking(orderNumber: string, email: string) {
-  const row = getDb()
+export async function findOrderForTracking(
+  orderNumber: string,
+  email: string,
+) {
+  const row = await getDb()
     .prepare(
       `${orderDetailSelect}
        WHERE UPPER(o.order_number) = UPPER(?) AND LOWER(o.customer_email) = LOWER(?)`,
     )
-    .get(orderNumber.trim(), email.trim()) as
-    | Parameters<typeof mapOrderDetail>[0]
-    | undefined;
+    .get<Parameters<typeof mapOrderDetail>[0]>(
+      orderNumber.trim(),
+      email.trim(),
+    );
   return row ? mapOrderDetail(row) : null;
 }
 
-export function listCustomers() {
-  const rows = getDb()
+export async function listCustomers() {
+  const rows = await getDb()
     .prepare(
       `SELECT
         c.id,
         c.name,
         c.email,
         c.phone,
-        c.created_at AS createdAt,
-        COUNT(o.id) AS orderCount,
-        COALESCE(SUM(CASE WHEN o.status != 'canceled' THEN o.total_cents ELSE 0 END), 0) AS totalSpentCents,
-        MAX(o.created_at) AS lastOrderAt
+        c.created_at AS "createdAt",
+        COUNT(o.id) AS "orderCount",
+        COALESCE(SUM(CASE WHEN o.status != 'canceled' THEN o.total_cents ELSE 0 END), 0) AS "totalSpentCents",
+        MAX(o.created_at) AS "lastOrderAt"
        FROM customers c
        LEFT JOIN orders o ON o.customer_id = c.id
        GROUP BY c.id
        ORDER BY c.created_at DESC`,
     )
-    .all() as Array<
-    Omit<CustomerSummary, "orderCount" | "totalSpentCents"> & {
-      orderCount: number;
-      totalSpentCents: number;
-    }
-  >;
+    .all<
+      Omit<CustomerSummary, "orderCount" | "totalSpentCents"> & {
+        orderCount: string;
+        totalSpentCents: string;
+      }
+    >();
   return rows.map((row) => ({
     ...row,
+    createdAt: new Date(row.createdAt).toISOString(),
+    lastOrderAt: row.lastOrderAt
+      ? new Date(row.lastOrderAt).toISOString()
+      : null,
     orderCount: Number(row.orderCount),
     totalSpentCents: Number(row.totalSpentCents),
   }));
 }
 
-export function listLowStock(limit = 8) {
-  const rows = getDb()
+export async function listLowStock(limit = 8) {
+  return getDb()
     .prepare(
       `SELECT
-        p.id AS productId, p.name AS productName, p.slug AS productSlug,
-        v.id AS variantId, v.size, v.stock
+        p.id AS "productId", p.name AS "productName", p.slug AS "productSlug",
+        v.id AS "variantId", v.size, v.stock
        FROM product_variants v
-       JOIN products p ON p.id = v.product_id AND p.is_active = 1
+       JOIN products p ON p.id = v.product_id AND p.is_active = true
        WHERE v.stock <= 3
        ORDER BY v.stock ASC, p.name ASC
        LIMIT ?`,
     )
-    .all(limit) as Array<{
-    productId: number;
-    productName: string;
-    productSlug: string;
-    variantId: number;
-    size: string;
-    stock: number;
-  }>;
-  return rows;
+    .all<{
+      productId: number;
+      productName: string;
+      productSlug: string;
+      variantId: number;
+      size: string;
+      stock: number;
+    }>(limit);
 }
 
-export function listBestSellers(limit = 8) {
-  const rows = getDb()
+export async function listBestSellers(limit = 8) {
+  const rows = await getDb()
     .prepare(
       `SELECT base.* FROM (
-        ${productSelect} WHERE p.is_active = 1 AND c.is_active = 1
+        ${productSelect} WHERE p.is_active = true AND c.is_active = true
       ) base
       JOIN (
-        SELECT oi.product_id AS productId, SUM(oi.quantity) AS sold
+        SELECT oi.product_id AS "productId", SUM(oi.quantity) AS sold
         FROM order_items oi
         JOIN orders o ON o.id = oi.order_id
         WHERE o.status IN ('confirmed', 'processing', 'shipped', 'delivered')
           AND oi.product_id IS NOT NULL
         GROUP BY oi.product_id
-      ) sales ON sales.productId = base.id
-      ORDER BY sales.sold DESC, base.createdAt DESC
+      ) sales ON sales."productId" = base.id
+      ORDER BY sales.sold DESC, base."createdAt" DESC
       LIMIT ?`,
     )
-    .all(Math.max(1, limit)) as ProductRow[];
+    .all<ProductRow>(Math.max(1, limit));
 
   return {
     hasSales: rows.length > 0,
@@ -927,39 +951,43 @@ export function listBestSellers(limit = 8) {
   };
 }
 
-export function getProductsForCategorySection(
+export async function getProductsForCategorySection(
   categorySlug: string,
   limit = 4,
 ) {
   return listProducts({ categorySlug, limit, sort: "recent" });
 }
 
-export function getRelatedProducts(
+export async function getRelatedProducts(
   categoryId: number,
   currentProductId: number,
   limit = 4,
 ) {
-  return listProducts({ categoryId, limit: limit + 1 }).filter(
-    (product) => product.id !== currentProductId,
-  ).slice(0, limit);
+  return (await listProducts({ categoryId, limit: limit + 1 }))
+    .filter((product) => product.id !== currentProductId)
+    .slice(0, limit);
 }
 
-export function getProductImages(productId: number): ProductImage[] {
+export async function getProductImages(
+  productId: number,
+): Promise<ProductImage[]> {
   return getDb()
     .prepare(
-      `SELECT id, url, alt, sort_order AS sortOrder
+      `SELECT id, url, alt, sort_order AS "sortOrder"
        FROM product_images WHERE product_id = ? ORDER BY sort_order, id`,
     )
-    .all(productId) as ImageRow[];
+    .all<ProductImage>(productId);
 }
 
-export function getProductVariants(productId: number): ProductVariant[] {
+export async function getProductVariants(
+  productId: number,
+): Promise<ProductVariant[]> {
   return getDb()
     .prepare(
-      `SELECT id, size, stock, sku, sort_order AS sortOrder
+      `SELECT id, size, stock, sku, sort_order AS "sortOrder"
        FROM product_variants WHERE product_id = ? ORDER BY sort_order, id`,
     )
-    .all(productId) as VariantRow[];
+    .all<ProductVariant>(productId);
 }
 
 type HomeSectionRow = {
@@ -972,10 +1000,10 @@ type HomeSectionRow = {
   sourceCategoryId: number | null;
   sourceCategorySlug: string | null;
   sourceAudience: HomeSection["sourceAudience"];
-  isActive: number;
+  isActive: number | boolean;
   sortOrder: number;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: string | Date;
+  updatedAt: string | Date;
 };
 
 const homeSectionSelect = `
@@ -984,15 +1012,15 @@ const homeSectionSelect = `
     h.slug,
     h.title,
     h.subtitle,
-    h.image_url AS imageUrl,
-    h.source_mode AS sourceMode,
-    h.source_category_id AS sourceCategoryId,
-    c.slug AS sourceCategorySlug,
-    h.source_audience AS sourceAudience,
-    h.is_active AS isActive,
-    h.sort_order AS sortOrder,
-    h.created_at AS createdAt,
-    h.updated_at AS updatedAt
+    h.image_url AS "imageUrl",
+    h.source_mode AS "sourceMode",
+    h.source_category_id AS "sourceCategoryId",
+    c.slug AS "sourceCategorySlug",
+    h.source_audience AS "sourceAudience",
+    h.is_active AS "isActive",
+    h.sort_order AS "sortOrder",
+    h.created_at AS "createdAt",
+    h.updated_at AS "updatedAt"
   FROM home_sections h
   LEFT JOIN categories c ON c.id = h.source_category_id
 `;
@@ -1009,86 +1037,91 @@ export type HomeSectionInput = {
   productIds: number[];
 };
 
-function getHomeSectionProductIds(sectionId: number) {
-  return (
-    getDb()
-      .prepare(
-        `SELECT product_id AS productId
-         FROM home_section_products
-         WHERE section_id = ?
-         ORDER BY sort_order, product_id`,
-      )
-      .all(sectionId) as Array<{ productId: number }>
-  ).map((row) => Number(row.productId));
+async function getHomeSectionProductIds(sectionId: number) {
+  const rows = await getDb()
+    .prepare(
+      `SELECT product_id AS "productId"
+       FROM home_section_products
+       WHERE section_id = ?
+       ORDER BY sort_order, product_id`,
+    )
+    .all<{ productId: number }>(sectionId);
+  return rows.map((row) => Number(row.productId));
 }
 
-function mapHomeSection(
+async function mapHomeSection(
   row: HomeSectionRow,
   products: ProductSummary[] = [],
-): HomeSection {
-  const productIds = getHomeSectionProductIds(row.id);
+): Promise<HomeSection> {
+  const productIds = await getHomeSectionProductIds(row.id);
   return {
     ...row,
     isActive: Boolean(row.isActive),
     sortOrder: Number(row.sortOrder),
     sourceCategoryId:
       row.sourceCategoryId == null ? null : Number(row.sourceCategoryId),
+    createdAt: new Date(row.createdAt).toISOString(),
+    updatedAt: new Date(row.updatedAt).toISOString(),
     productIds,
     products,
   };
 }
 
-export function listHomeSections(options?: { includeInactive?: boolean }) {
-  const where = options?.includeInactive ? "" : "WHERE h.is_active = 1";
-  const rows = getDb()
-    .prepare(
-      `${homeSectionSelect} ${where} ORDER BY h.sort_order, h.id`,
-    )
-    .all() as HomeSectionRow[];
-  return rows.map((row) => mapHomeSection(row));
+export async function listHomeSections(options?: {
+  includeInactive?: boolean;
+}) {
+  const where = options?.includeInactive ? "" : "WHERE h.is_active = true";
+  const rows = await getDb()
+    .prepare(`${homeSectionSelect} ${where} ORDER BY h.sort_order, h.id`)
+    .all<HomeSectionRow>();
+  return Promise.all(rows.map((row) => mapHomeSection(row)));
 }
 
-export function getHomeSectionById(id: number) {
-  const row = getDb()
+export async function getHomeSectionById(id: number) {
+  const row = await getDb()
     .prepare(`${homeSectionSelect} WHERE h.id = ?`)
-    .get(id) as HomeSectionRow | undefined;
+    .get<HomeSectionRow>(id);
   return row ? mapHomeSection(row) : null;
 }
 
-export function getNextHomeSectionSortOrder() {
-  const row = getDb()
+export async function getNextHomeSectionSortOrder() {
+  const row = await getDb()
     .prepare(
-      "SELECT COALESCE(MAX(sort_order), 0) AS maxOrder FROM home_sections",
+      `SELECT COALESCE(MAX(sort_order), 0) AS "maxOrder" FROM home_sections`,
     )
-    .get() as { maxOrder: number };
-  return Number(row.maxOrder) + 1;
+    .get<{ maxOrder: number }>();
+  return Number(row?.maxOrder ?? 0) + 1;
 }
 
-function saveHomeSectionProducts(sectionId: number, productIds: number[]) {
-  const db = getDb();
-  db.prepare("DELETE FROM home_section_products WHERE section_id = ?").run(
-    sectionId,
-  );
+async function saveHomeSectionProducts(
+  db: Db,
+  sectionId: number,
+  productIds: number[],
+) {
+  await db
+    .prepare("DELETE FROM home_section_products WHERE section_id = ?")
+    .run(sectionId);
   const insert = db.prepare(
     "INSERT INTO home_section_products (section_id, product_id, sort_order) VALUES (?, ?, ?)",
   );
-  productIds.forEach((productId, index) => {
-    insert.run(sectionId, productId, index);
-  });
+  for (const [index, productId] of productIds.entries()) {
+    await insert.run(sectionId, productId, index);
+  }
 }
 
-export function createHomeSection(input: HomeSectionInput) {
+export async function createHomeSection(input: HomeSectionInput) {
   const db = getDb();
   const now = new Date().toISOString();
-  const slug = uniqueSlug("home_sections", input.title);
+  const slug = await uniqueSlug("home_sections", input.title);
 
-  const run = db.transaction(() => {
-    const result = db
+  const run = db.transaction(async (tx) => {
+    const result = await tx
       .prepare(
         `INSERT INTO home_sections
           (slug, title, subtitle, image_url, source_mode, source_category_id,
            source_audience, is_active, sort_order, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         RETURNING id`,
       )
       .run(
         slug,
@@ -1098,71 +1131,70 @@ export function createHomeSection(input: HomeSectionInput) {
         input.sourceMode,
         input.sourceCategoryId,
         input.sourceAudience,
-        input.isActive ? 1 : 0,
+        input.isActive,
         input.sortOrder,
         now,
         now,
       );
     const id = Number(result.lastInsertRowid);
-    saveHomeSectionProducts(id, input.productIds);
+    await saveHomeSectionProducts(tx, id, input.productIds);
     return id;
   });
 
   return run();
 }
 
-export function updateHomeSection(id: number, input: HomeSectionInput) {
-  const db = getDb();
-  const now = new Date().toISOString();
-
-  const run = db.transaction(() => {
-    db.prepare(
-      `UPDATE home_sections SET
-        title = ?, subtitle = ?, image_url = ?, source_mode = ?,
-        source_category_id = ?, source_audience = ?, is_active = ?,
-        sort_order = ?, updated_at = ?
-       WHERE id = ?`,
-    ).run(
-      input.title,
-      input.subtitle,
-      input.imageUrl,
-      input.sourceMode,
-      input.sourceCategoryId,
-      input.sourceAudience,
-      input.isActive ? 1 : 0,
-      input.sortOrder,
-      now,
-      id,
-    );
-    saveHomeSectionProducts(id, input.productIds);
+export async function updateHomeSection(id: number, input: HomeSectionInput) {
+  const run = getDb().transaction(async (tx) => {
+    const now = new Date().toISOString();
+    await tx
+      .prepare(
+        `UPDATE home_sections SET
+          title = ?, subtitle = ?, image_url = ?, source_mode = ?,
+          source_category_id = ?, source_audience = ?, is_active = ?,
+          sort_order = ?, updated_at = ?
+         WHERE id = ?`,
+      )
+      .run(
+        input.title,
+        input.subtitle,
+        input.imageUrl,
+        input.sourceMode,
+        input.sourceCategoryId,
+        input.sourceAudience,
+        input.isActive,
+        input.sortOrder,
+        now,
+        id,
+      );
+    await saveHomeSectionProducts(tx, id, input.productIds);
   });
 
-  run();
+  await run();
 }
 
-export function deleteHomeSection(id: number) {
-  const db = getDb();
-  const run = db.transaction(() => {
-    db.prepare("DELETE FROM home_sections WHERE id = ?").run(id);
-    const remaining = db
+export async function deleteHomeSection(id: number) {
+  const run = getDb().transaction(async (tx) => {
+    await tx.prepare("DELETE FROM home_sections WHERE id = ?").run(id);
+    const remaining = await tx
       .prepare("SELECT id FROM home_sections ORDER BY sort_order, id")
-      .all() as Array<{ id: number }>;
-    const update = db.prepare(
+      .all<{ id: number }>();
+    const update = tx.prepare(
       "UPDATE home_sections SET sort_order = ?, updated_at = ? WHERE id = ?",
     );
     const now = new Date().toISOString();
-    remaining.forEach((row, index) => {
-      update.run(index + 1, now, Number(row.id));
-    });
+    for (const [index, row] of remaining.entries()) {
+      await update.run(index + 1, now, Number(row.id));
+    }
   });
-  run();
+  await run();
 }
 
-export function moveHomeSection(id: number, direction: "up" | "down") {
+export async function moveHomeSection(id: number, direction: "up" | "down") {
   const db = getDb();
-  const rows = db
+  const rows = await db
     .prepare("SELECT id FROM home_sections ORDER BY sort_order, id")
-    .all() as Array<{ id: number }>;
+    .all<{ id: number }>();
   const index = rows.findIndex((row) => Number(row.id) === id);
   const targetIndex = direction === "up" ? index - 1 : index + 1;
 
@@ -1170,66 +1202,71 @@ export function moveHomeSection(id: number, direction: "up" | "down") {
     return { ok: false as const, error: "Vitrine não encontrada na ordem." };
   }
 
-  const run = db.transaction(() => {
+  const run = db.transaction(async (tx) => {
     const ids = rows.map((row) => Number(row.id));
     [ids[index], ids[targetIndex]] = [ids[targetIndex], ids[index]];
-    const update = db.prepare(
+    const update = tx.prepare(
       "UPDATE home_sections SET sort_order = ?, updated_at = ? WHERE id = ?",
     );
     const now = new Date().toISOString();
-    ids.forEach((sectionId, position) => {
-      update.run(position + 1, now, sectionId);
-    });
+    for (const [position, sectionId] of ids.entries()) {
+      await update.run(position + 1, now, sectionId);
+    }
   });
 
-  run();
+  await run();
   return { ok: true as const };
 }
 
-export function listHomeSectionsForHome() {
-  const sections = listHomeSections();
+export async function listHomeSectionsForHome() {
+  const sections = await listHomeSections();
 
-  return sections.map((section) => {
-    let products: ProductSummary[] = [];
+  return Promise.all(
+    sections.map(async (section) => {
+      let products: ProductSummary[] = [];
 
-    if (section.sourceMode === "manual") {
-      if (section.productIds.length > 0) {
-        const rows = getDb()
-          .prepare(
-            `${productSelect}
-             JOIN home_section_products hsp ON hsp.product_id = p.id
-             WHERE hsp.section_id = ? AND p.is_active = 1 AND c.is_active = 1
-             ORDER BY hsp.sort_order, hsp.product_id
-             LIMIT 24`,
-          )
-          .all(section.id) as ProductRow[];
-        products = rows.map(mapProduct);
+      if (section.sourceMode === "manual") {
+        if (section.productIds.length > 0) {
+          const rows = await getDb()
+            .prepare(
+              `${productSelect}
+               JOIN home_section_products hsp ON hsp.product_id = p.id
+               WHERE hsp.section_id = ? AND p.is_active = true AND c.is_active = true
+               ORDER BY hsp.sort_order, hsp.product_id
+               LIMIT 24`,
+            )
+            .all<ProductRow>(section.id);
+          products = rows.map(mapProduct);
+        }
+      } else if (
+        section.sourceMode === "category" &&
+        section.sourceCategoryId
+      ) {
+        products = await listProducts({
+          categoryId: section.sourceCategoryId,
+          limit: 4,
+        });
+      } else if (section.sourceMode === "audience" && section.sourceAudience) {
+        products = await listProducts({
+          audience: section.sourceAudience,
+          limit: 4,
+        });
+      } else if (section.sourceMode === "best_sellers") {
+        products = (await listBestSellers(4)).products;
+      } else if (section.sourceMode === "new_arrivals") {
+        products = await listProducts({ limit: 4 });
       }
-    } else if (section.sourceMode === "category" && section.sourceCategoryId) {
-      products = listProducts({
-        categoryId: section.sourceCategoryId,
-        limit: 4,
-      });
-    } else if (section.sourceMode === "audience" && section.sourceAudience) {
-      products = listProducts({
-        audience: section.sourceAudience,
-        limit: 4,
-      });
-    } else if (section.sourceMode === "best_sellers") {
-      products = listBestSellers(4).products;
-    } else if (section.sourceMode === "new_arrivals") {
-      products = listProducts({ limit: 4 });
-    }
 
-    return { ...section, products };
-  });
+      return { ...section, products };
+    }),
+  );
 }
 
-export function countUsers() {
-  const row = getDb()
+export async function countUsers() {
+  const row = await getDb()
     .prepare("SELECT COUNT(*) AS count FROM users")
-    .get() as { count: number };
-  return Number(row.count);
+    .get<{ count: number }>();
+  return Number(row?.count ?? 0);
 }
 
 export type AdminProductDetail = AdminProduct;

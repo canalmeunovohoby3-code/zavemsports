@@ -54,7 +54,7 @@ export default async function AdminOrderDetailPage({
   const query = await searchParams;
   const orderId = Number(id);
   if (!Number.isFinite(orderId)) notFound();
-  const order = getOrderById(orderId);
+  const order = await getOrderById(orderId);
   if (!order) notFound();
 
   const nextStatuses = orderStatusTransitions[order.status];

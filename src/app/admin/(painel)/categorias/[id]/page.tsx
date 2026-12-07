@@ -19,7 +19,7 @@ export default async function EditCategoryPage({
   const { id } = await params;
   const categoryId = Number(id);
   if (!Number.isFinite(categoryId)) notFound();
-  const category = getCategoryById(categoryId);
+  const category = await getCategoryById(categoryId);
   if (!category) notFound();
 
   return (

@@ -186,6 +186,7 @@ export function SectionForm({
                 onChange={setImageUrl}
                 label="Imagem de apresentação (opcional)"
                 hint="Quando definida, aparece como faixa editorial no topo da seção. Use uma imagem horizontal."
+                folder="sections"
               />
               {state.fieldErrors?.imageUrl?.[0] ? (
                 <p className="field-error">

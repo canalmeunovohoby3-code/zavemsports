@@ -7,8 +7,8 @@ import { listCategories } from "@/lib/queries";
 
 export const metadata = { title: "Novo produto" };
 
-export default function NewProductPage() {
-  const categories = listCategories({
+export default async function NewProductPage() {
+  const categories = await listCategories({
     includeInactive: true,
     countActiveOnly: false,
   });

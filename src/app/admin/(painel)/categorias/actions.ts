@@ -50,11 +50,11 @@ export async function saveCategoryAction(
   }
 
   if (categoryId) {
-    const existing = getCategoryById(categoryId);
+    const existing = await getCategoryById(categoryId);
     if (!existing) {
       return { status: "error", message: "Categoria não encontrada." };
     }
-    updateCategory(categoryId, parsed.data);
+    await updateCategory(categoryId, parsed.data);
     revalidatePath("/admin/categorias");
     revalidatePath("/");
     revalidatePath("/catalogo");
@@ -62,7 +62,7 @@ export async function saveCategoryAction(
     redirect("/admin/categorias?ok=atualizada");
   }
 
-  createCategory(parsed.data);
+  await createCategory(parsed.data);
   revalidatePath("/admin/categorias");
   revalidatePath("/");
   revalidatePath("/catalogo");
@@ -74,7 +74,7 @@ export async function deleteCategoryAction(formData: FormData) {
   const id = Number(formData.get("categoryId") ?? 0);
   if (!id) return;
 
-  const result = deleteCategory(id);
+  const result = await deleteCategory(id);
   if (!result.ok) {
     redirect(
       `/admin/categorias?erro=${encodeURIComponent(result.error ?? "Não foi possível excluir.")}`,

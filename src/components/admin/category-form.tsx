@@ -159,6 +159,7 @@ export function CategoryForm({ category }: CategoryFormProps) {
                 onChange={setImageUrl}
                 label="Imagem (opcional)"
                 hint="Usada como apoio visual na navegação e na página da categoria."
+                folder="categories"
               />
               {state.fieldErrors?.imageUrl?.[0] ? (
                 <p className="field-error">

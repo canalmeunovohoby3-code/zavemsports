@@ -27,14 +27,14 @@ export default async function EditHomeSectionPage({
   const sectionId = Number(id);
   if (!Number.isFinite(sectionId)) notFound();
 
-  const section = getHomeSectionById(sectionId);
+  const section = await getHomeSectionById(sectionId);
   if (!section) notFound();
 
-  const categories = listCategories({
+  const categories = await listCategories({
     includeInactive: true,
     countActiveOnly: false,
   });
-  const products = listAdminProducts();
+  const products = await listAdminProducts();
 
   return (
     <div className="space-y-6">
