@@ -183,7 +183,7 @@ export default function AdminDashboardPage() {
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <div className="flex items-center gap-2">
               <ClipboardList size={15} className="text-lime" />
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Pedidos recentes
               </h2>
             </div>
@@ -228,7 +228,7 @@ export default function AdminDashboardPage() {
                         </p>
                       </td>
                       <td>
-                        <p className="text-white">{order.customerName}</p>
+                        <p className="text-ink">{order.customerName}</p>
                         <p className="mt-1 text-[10px] text-muted">
                           {order.itemCount} item(ns)
                         </p>
@@ -249,7 +249,7 @@ export default function AdminDashboardPage() {
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <div className="flex items-center gap-2">
               <Boxes size={15} className="text-lime" />
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Estoque baixo
               </h2>
             </div>
@@ -277,7 +277,7 @@ export default function AdminDashboardPage() {
                     className="flex items-center justify-between gap-4 px-5 py-3.5 transition hover:bg-raised"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-xs text-white">
+                      <p className="truncate text-xs text-ink">
                         {item.productName}
                       </p>
                       <p className="mt-1 text-[10px] uppercase tracking-[0.1em] text-muted">
@@ -338,7 +338,7 @@ export default function AdminDashboardPage() {
               <div className="flex items-start gap-3">
                 <Icon size={17} className="mt-0.5 text-lime" />
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-white">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink">
                     {action.title}
                   </p>
                   <p className="mt-1 text-[10px] text-muted">{action.text}</p>

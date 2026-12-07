@@ -27,7 +27,7 @@ export default async function AdminLoginPage({
             <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-lime">
               No terminal do projeto
             </p>
-            <code className="mt-2 block break-all text-xs text-white">
+            <code className="mt-2 block break-all text-xs text-ink">
               npm run admin:create
             </code>
             <p className="mt-3 text-[11px] leading-relaxed text-muted">

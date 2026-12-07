@@ -45,7 +45,7 @@ export default function AdminCustomersPage() {
                 {customers.map((customer) => (
                   <tr key={customer.id}>
                     <td>
-                      <p className="text-xs font-medium text-white">
+                      <p className="text-xs font-medium text-ink">
                         {customer.name}
                       </p>
                       <p className="mt-1 text-[10px] text-muted">

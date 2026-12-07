@@ -31,7 +31,7 @@ export default async function AdminAccountPage() {
             <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-lime">
               Administrador
             </p>
-            <p className="mt-4 text-sm text-white">{admin.name}</p>
+            <p className="mt-4 text-sm text-ink">{admin.name}</p>
             <p className="mt-1 text-xs text-muted">{admin.email}</p>
             <div className="mt-5 flex items-center gap-2 border-t border-line pt-4 text-[10px] uppercase tracking-[0.1em] text-muted">
               <ShieldCheck size={13} className="text-lime" />

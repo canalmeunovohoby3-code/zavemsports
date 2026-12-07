@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -59,8 +59,8 @@ export function AdminShell({ user, logoUrl, children }: AdminShellProps) {
             className={cn(
               "relative flex items-center gap-3 border border-transparent px-3 py-2.5 text-[11px] font-medium uppercase tracking-[0.08em] transition",
               active
-                ? "border-line bg-raised text-white"
-                : "text-muted hover:bg-surface hover:text-white",
+                ? "border-line bg-raised text-ink"
+                : "text-muted hover:bg-raised hover:text-ink",
             )}
           >
             {active ? (
@@ -80,10 +80,10 @@ export function AdminShell({ user, logoUrl, children }: AdminShellProps) {
 
   return (
     <div className="min-h-screen bg-coal">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-line bg-ink lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-line bg-white lg:flex">
         <div className="border-b border-line px-6 py-6">
           <Link href="/admin" aria-label="ZEVEN Admin">
-            <BrandMark logoUrl={logoUrl} compact onDark />
+            <BrandMark logoUrl={logoUrl} compact />
           </Link>
           <p className="mt-2 text-[8px] font-semibold uppercase tracking-[0.24em] text-muted">
             Painel administrativo
@@ -103,7 +103,7 @@ export function AdminShell({ user, logoUrl, children }: AdminShellProps) {
             <ExternalLink size={13} />
           </Link>
           <div className="mt-3 border border-line bg-surface p-3">
-            <p className="truncate text-xs font-medium text-white">{user.name}</p>
+            <p className="truncate text-xs font-medium text-ink">{user.name}</p>
             <p className="mt-0.5 truncate text-[10px] text-muted">{user.email}</p>
             <form action={logoutAction} className="mt-3">
               <button
@@ -119,17 +119,17 @@ export function AdminShell({ user, logoUrl, children }: AdminShellProps) {
       </aside>
 
       <div className="lg:pl-[264px]">
-        <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between border-b border-line bg-ink/95 px-4 backdrop-blur-xl lg:hidden">
+        <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur-xl lg:hidden">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="flex h-9 w-9 items-center justify-center border border-line text-white"
+              className="flex h-9 w-9 items-center justify-center border border-line text-ink"
               aria-label="Abrir menu administrativo"
             >
               <Menu size={18} />
             </button>
-            <BrandMark logoUrl={logoUrl} compact onDark />
+            <BrandMark logoUrl={logoUrl} compact />
           </div>
           <Link
             href="/"
@@ -149,13 +149,13 @@ export function AdminShell({ user, logoUrl, children }: AdminShellProps) {
               onClick={() => setMobileOpen(false)}
               className="absolute inset-0 bg-black/70 backdrop-blur-sm"
             />
-            <aside className="animate-drawer absolute inset-y-0 left-0 flex w-[290px] flex-col border-r border-line bg-ink">
+            <aside className="animate-drawer absolute inset-y-0 left-0 flex w-[290px] flex-col border-r border-line bg-white">
               <div className="flex items-center justify-between border-b border-line px-5 py-5">
-                <BrandMark logoUrl={logoUrl} compact onDark />
+                <BrandMark logoUrl={logoUrl} compact />
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
-                  className="flex h-9 w-9 items-center justify-center border border-line text-white"
+                  className="flex h-9 w-9 items-center justify-center border border-line text-ink"
                   aria-label="Fechar menu"
                 >
                   <X size={17} />
@@ -164,7 +164,7 @@ export function AdminShell({ user, logoUrl, children }: AdminShellProps) {
               <div className="flex-1 overflow-y-auto p-4">{nav}</div>
               <div className="border-t border-line p-4">
                 <div className="border border-line bg-surface p-3">
-                  <p className="truncate text-xs text-white">{user.name}</p>
+                  <p className="truncate text-xs text-ink">{user.name}</p>
                   <p className="truncate text-[10px] text-muted">{user.email}</p>
                   <form action={logoutAction} className="mt-3">
                     <button

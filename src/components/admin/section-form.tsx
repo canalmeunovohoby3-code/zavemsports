@@ -140,7 +140,7 @@ export function SectionForm({
         <div className="space-y-6">
           <section className="border border-line bg-surface">
             <div className="border-b border-line px-5 py-4">
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Conteúdo da vitrine
               </h2>
             </div>
@@ -197,7 +197,7 @@ export function SectionForm({
 
           <section className="border border-line bg-surface">
             <div className="border-b border-line px-5 py-4">
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Como os produtos são escolhidos
               </h2>
             </div>
@@ -362,7 +362,7 @@ export function SectionForm({
                                     )}
                                   </div>
                                   <div className="min-w-0 flex-1">
-                                    <p className="truncate text-[11px] text-white">
+                                    <p className="truncate text-[11px] text-ink">
                                       {product.name}
                                     </p>
                                     <p className="mt-0.5 truncate text-[9px] text-muted">
@@ -431,7 +431,7 @@ export function SectionForm({
                                     />
                                   ) : null}
                                 </div>
-                                <p className="min-w-0 flex-1 truncate text-[11px] text-white">
+                                <p className="min-w-0 flex-1 truncate text-[11px] text-ink">
                                   {product.name}
                                 </p>
                                 <div className="flex shrink-0 gap-1">
@@ -485,7 +485,7 @@ export function SectionForm({
         <aside className="space-y-4 xl:sticky xl:top-6 xl:self-start">
           <section className="border border-line bg-surface">
             <div className="border-b border-line px-5 py-4">
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Exibição
               </h2>
             </div>

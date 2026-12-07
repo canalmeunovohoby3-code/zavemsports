@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useActionState, useState } from "react";
 import {
@@ -72,7 +72,7 @@ export function SettingsForm({
         <div className="space-y-6">
           <section className="border border-line bg-surface">
             <div className="border-b border-line px-5 py-4">
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Identidade e logo
               </h2>
             </div>
@@ -127,7 +127,7 @@ export function SettingsForm({
 
           <section className="border border-line bg-surface">
             <div className="border-b border-line px-5 py-4">
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Banner da página inicial
               </h2>
             </div>
@@ -266,7 +266,7 @@ export function SettingsForm({
 
           <section className="border border-line bg-surface">
             <div className="border-b border-line px-5 py-4">
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 WhatsApp e Instagram
               </h2>
             </div>
@@ -381,7 +381,7 @@ export function SettingsForm({
                 Prévia do banner
               </p>
             </div>
-            <div className="bg-ink p-5">
+            <div className="bg-[#f7f7f5] p-5 text-ink">
               <p className="text-[8px] font-semibold uppercase tracking-[0.18em] text-muted">
                 {announcement || "Anúncio da loja"}
               </p>

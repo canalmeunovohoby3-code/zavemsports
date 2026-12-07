@@ -52,7 +52,7 @@ export default async function AdminOrdersPage({
               "shrink-0 border px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.08em] transition",
               !activeStatus
                 ? "border-lime bg-lime text-black"
-                : "border-line text-muted hover:border-white/40 hover:text-white",
+                  : "border-line text-muted hover:border-ink/30 hover:text-ink",
             )}
           >
             Todos
@@ -65,7 +65,7 @@ export default async function AdminOrdersPage({
                 "shrink-0 border px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.08em] transition",
                 activeStatus === status
                   ? "border-lime bg-lime text-black"
-                  : "border-line text-muted hover:border-white/40 hover:text-white",
+                : "border-line text-muted hover:border-ink/30 hover:text-ink",
               )}
             >
               {statusLabels[status]}
@@ -138,7 +138,7 @@ export default async function AdminOrdersPage({
                       </p>
                     </td>
                     <td>
-                      <p className="text-xs text-white">{order.customerName}</p>
+                      <p className="text-xs text-ink">{order.customerName}</p>
                       <p className="mt-1 text-[9px] text-muted">
                         {order.customerEmail}
                       </p>

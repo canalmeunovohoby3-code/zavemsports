@@ -97,7 +97,7 @@ export default async function AdminOrderDetailPage({
             <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
               <div className="flex items-center gap-2">
                 <Package size={15} className="text-lime" />
-                <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+                <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                   Itens
                 </h2>
               </div>
@@ -135,7 +135,7 @@ export default async function AdminOrderDetailPage({
                             )}
                           </div>
                           <div>
-                            <p className="text-xs text-white">{item.productName}</p>
+                            <p className="text-xs text-ink">{item.productName}</p>
                             {item.productId ? (
                               <Link
                                 href={`/admin/produtos/${item.productId}`}
@@ -193,7 +193,7 @@ export default async function AdminOrderDetailPage({
             <section className="border border-line bg-surface p-5">
               <div className="flex items-center gap-2">
                 <UserRound size={15} className="text-lime" />
-                <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+                <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                   Cliente
                 </h2>
               </div>
@@ -213,7 +213,7 @@ export default async function AdminOrderDetailPage({
             <section className="border border-line bg-surface p-5">
               <div className="flex items-center gap-2">
                 <MapPin size={15} className="text-lime" />
-                <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+                <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                   Entrega
                 </h2>
               </div>
@@ -235,7 +235,7 @@ export default async function AdminOrderDetailPage({
 
           {order.notes ? (
             <section className="border border-line bg-surface p-5">
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Observações do cliente
               </h2>
               <p className="mt-3 whitespace-pre-line text-xs leading-relaxed text-muted">
@@ -248,7 +248,7 @@ export default async function AdminOrderDetailPage({
         <aside className="space-y-4 xl:sticky xl:top-6 xl:self-start">
           <section className="border border-line bg-surface">
             <div className="border-b border-line px-5 py-4">
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Status e pagamento
               </h2>
             </div>

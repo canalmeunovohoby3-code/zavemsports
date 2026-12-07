@@ -205,7 +205,7 @@ export default async function AdminProductsPage({
                             ? "text-danger"
                             : product.totalStock <= 3
                               ? "text-warning"
-                              : "text-white",
+                              : "text-ink",
                         )}
                       >
                         {product.totalStock}

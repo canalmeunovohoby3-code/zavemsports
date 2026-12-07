@@ -42,7 +42,7 @@ export function AdminNotice({
         )}
       />
       <div>
-        {title ? <p className="font-semibold text-white">{title}</p> : null}
+        {title ? <p className="font-semibold text-ink">{title}</p> : null}
         <div className={title ? "mt-1" : ""}>{children}</div>
       </div>
     </div>

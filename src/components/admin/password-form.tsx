@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useActionState, useState } from "react";
 import { KeyRound, Loader2 } from "lucide-react";
@@ -24,7 +24,7 @@ export function PasswordForm() {
       className="border border-line bg-surface"
     >
       <div className="border-b border-line px-5 py-4">
-        <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+        <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
           Alterar senha
         </h2>
       </div>

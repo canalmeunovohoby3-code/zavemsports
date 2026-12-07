@@ -196,7 +196,7 @@ export default async function AdminSectionsPage({
                               "text-[9px] font-semibold uppercase tracking-[0.08em] transition",
                               section.isActive
                                 ? "text-muted hover:text-danger"
-                                : "text-lime hover:text-white",
+                                : "text-lime hover:text-ink",
                             )}
                           >
                             {section.isActive ? "Desativar" : "Ativar"}

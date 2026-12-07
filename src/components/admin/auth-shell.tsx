@@ -7,11 +7,11 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   const settings = getSettings();
 
   return (
-    <div className="grid min-h-screen bg-ink lg:grid-cols-[1.05fr_0.95fr]">
-      <aside className="relative hidden overflow-hidden border-r border-line lg:flex lg:flex-col lg:justify-between">
+    <div className="grid min-h-screen bg-[#f7f7f5] lg:grid-cols-[1.05fr_0.95fr]">
+      <aside className="relative hidden overflow-hidden border-r border-line bg-white lg:flex lg:flex-col lg:justify-between">
         <div className="grid-lines absolute inset-0 opacity-60" />
         <div className="relative p-10 xl:p-14">
-          <BrandMark logoUrl={settings.logoUrl} onDark />
+          <BrandMark logoUrl={settings.logoUrl} />
           <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">
             Painel administrativo
           </p>
@@ -40,10 +40,10 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <main className="flex flex-col p-6 md:p-10">
+      <main className="flex flex-col bg-white p-6 md:p-10">
         <div className="flex items-center justify-between lg:justify-end">
           <div className="lg:hidden">
-            <BrandMark logoUrl={settings.logoUrl} compact onDark />
+            <BrandMark logoUrl={settings.logoUrl} compact />
           </div>
           <Link
             href="/"

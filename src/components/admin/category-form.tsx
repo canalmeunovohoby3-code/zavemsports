@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
@@ -53,7 +53,7 @@ export function CategoryForm({ category }: CategoryFormProps) {
         <div className="space-y-6">
           <section className="border border-line bg-surface">
             <div className="border-b border-line px-5 py-4">
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Dados da categoria
               </h2>
             </div>
@@ -149,7 +149,7 @@ export function CategoryForm({ category }: CategoryFormProps) {
 
           <section className="border border-line bg-surface">
             <div className="border-b border-line px-5 py-4">
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Imagem da categoria
               </h2>
             </div>
@@ -172,7 +172,7 @@ export function CategoryForm({ category }: CategoryFormProps) {
         <aside className="space-y-4">
           <section className="border border-line bg-surface">
             <div className="border-b border-line px-5 py-4">
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Organização
               </h2>
             </div>

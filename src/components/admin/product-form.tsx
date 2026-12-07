@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
@@ -117,7 +117,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
         <div className="space-y-6">
           <section className="border border-line bg-surface">
             <div className="border-b border-line px-5 py-4">
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Informações do produto
               </h2>
             </div>
@@ -224,7 +224,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
 
           <section className="border border-line bg-surface">
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Imagens
               </h2>
               <span className="text-[9px] uppercase tracking-[0.1em] text-muted">
@@ -245,7 +245,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
 
           <section className="border border-line bg-surface">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Grade e estoque por tamanho
               </h2>
               <span className="text-[9px] uppercase tracking-[0.1em] text-muted">
@@ -396,7 +396,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
         <aside className="space-y-4 xl:sticky xl:top-6 xl:self-start">
           <section className="border border-line bg-surface">
             <div className="border-b border-line px-5 py-4">
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Publicação
               </h2>
             </div>
@@ -434,7 +434,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
 
           <section className="border border-line bg-surface">
             <div className="border-b border-line px-5 py-4">
-              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 Preço
               </h2>
             </div>
@@ -490,11 +490,11 @@ export function ProductForm({ categories, product }: ProductFormProps) {
           <section className="border border-line bg-surface p-5">
             <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.1em] text-muted">
               <span>Total em estoque</span>
-              <span className="text-white">{totalStock}</span>
+              <span className="text-ink">{totalStock}</span>
             </div>
             <div className="mt-3 flex items-center justify-between text-[10px] uppercase tracking-[0.1em] text-muted">
               <span>Imagens</span>
-              <span className="text-white">{images.length}</span>
+              <span className="text-ink">{images.length}</span>
             </div>
             <button
               type="submit"
