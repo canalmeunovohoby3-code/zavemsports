@@ -187,11 +187,18 @@ export async function calculateShipping(input: {
     if (service.error) continue;
     const price = Number(service.custom_price ?? service.price);
     if (!Number.isFinite(price) || price <= 0) continue;
+
     const company =
       typeof service.company === "string"
         ? service.company
         : service.company?.name ?? "Transportadora";
     const serviceName = service.name ?? "Serviço";
+    const allowedCorreiosService =
+      company.toLowerCase().includes("correios") &&
+      ["PAC", "SEDEX"].includes(serviceName.trim().toUpperCase());
+
+    if (!allowedCorreiosService) continue;
+
     const deliveryDays = Number(
       service.custom_delivery_time ?? service.delivery_time ?? 0,
     );
