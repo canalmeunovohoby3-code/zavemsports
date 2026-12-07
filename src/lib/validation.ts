@@ -120,6 +120,29 @@ export const productSchema = z.object({
     .default(null),
   isActive: z.boolean().default(true),
   isFeatured: z.boolean().default(false),
+  weightKg: z.coerce
+    .number()
+    .min(0.01, "Peso inválido.")
+    .max(100, "Peso muito alto.")
+    .default(0.3),
+  heightCm: z.coerce
+    .number()
+    .int("Altura inválida.")
+    .min(1, "Altura inválida.")
+    .max(200, "Altura muito alta.")
+    .default(4),
+  widthCm: z.coerce
+    .number()
+    .int("Largura inválida.")
+    .min(1, "Largura inválida.")
+    .max(200, "Largura muito alta.")
+    .default(16),
+  lengthCm: z.coerce
+    .number()
+    .int("Comprimento inválido.")
+    .min(1, "Comprimento inválido.")
+    .max(200, "Comprimento muito longo.")
+    .default(20),
   images: z.array(productImageSchema).max(10).default([]),
   variants: z
     .array(variantSchema)

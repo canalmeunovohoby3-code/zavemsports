@@ -174,9 +174,18 @@ export default async function AdminOrderDetailPage({
                   </span>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <span className="text-muted">Frete</span>
-                  <span className="text-warning">
-                    {SHIPPING_PENDING_LABEL}
+                  <span className="text-muted">
+                    Frete
+                    {order.shippingMethod ? (
+                      <span className="block text-[9px] text-muted">
+                        {order.shippingMethod}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="tabular-nums">
+                    {order.shippingCents == null
+                      ? SHIPPING_PENDING_LABEL
+                      : formatPrice(order.shippingCents)}
                   </span>
                 </div>
                 <div className="flex justify-between gap-4 border-t border-line pt-2 text-sm font-semibold">
@@ -228,7 +237,13 @@ export default async function AdminOrderDetailPage({
                 CEP {formatCep(order.addressCep)}
               </p>
               <p className="mt-4 text-[10px] leading-relaxed text-muted">
-                {SHIPPING_NOTICE}
+                {order.shippingMethod
+                  ? `${order.shippingMethod}${
+                      order.shippingDeliveryDays
+                        ? ` · ${order.shippingDeliveryDays} dias úteis`
+                        : ""
+                    }`
+                  : SHIPPING_NOTICE}
               </p>
             </section>
           </div>

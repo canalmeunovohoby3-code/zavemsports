@@ -351,6 +351,35 @@ export function SettingsForm({
               </div>
             </div>
           </section>
+
+          <section className="border border-line bg-surface">
+            <div className="border-b border-line px-5 py-4">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
+                Frete
+              </h2>
+            </div>
+            <div className="p-5">
+              <label htmlFor="originCep" className="field-label">
+                CEP de origem do envio
+              </label>
+              <input
+                id="originCep"
+                name="originCep"
+                inputMode="numeric"
+                maxLength={9}
+                defaultValue={settings.originCep}
+                className="input max-w-[220px]"
+                placeholder="00000-000"
+              />
+              <p className="mt-2 text-[10px] leading-relaxed text-muted">
+                Usado nas cotações do Melhor Envio. Se ficar vazio, será usado
+                MELHOR_ENVIO_ORIGIN_CEP do ambiente.
+              </p>
+              {state.fieldErrors?.originCep?.[0] ? (
+                <p className="field-error">{state.fieldErrors.originCep[0]}</p>
+              ) : null}
+            </div>
+          </section>
         </div>
 
         <aside className="space-y-4 xl:sticky xl:top-6 xl:self-start">

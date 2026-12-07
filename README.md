@@ -160,6 +160,20 @@ O comando cria ou rotaciona o usuário `demo@zeven.local`, gera uma senha aleat�
 
 Antes de criar o acesso definitivo com `npm run admin:create`, remova o acesso de demonstração.
 
+## Frete com Melhor Envio
+
+- Configure no `.env.local`:
+  - `MELHOR_ENVIO_TOKEN`
+  - `MELHOR_ENVIO_ORIGIN_CEP`
+  - `MELHOR_ENVIO_SANDBOX=true` para testes ou `false` para produção.
+- O CEP de origem pode ser salvo em `/admin/configuracoes`; o valor do ambiente é usado como fallback.
+- Cada produto tem peso e dimensões de embalagem (padrão `0,300 kg`, `4×16×20 cm`).
+- A rota `POST /api/shipping/calculate` consulta `/api/v2/me/shipment/calculate`.
+- Carrinho e checkout exibem transportadora, serviço, prazo e valor.
+- O checkout recalcula o frete no servidor e exige uma opção válida antes de criar o pedido.
+- Sem token ou CEP de origem, a interface exibe uma mensagem clara e não permite finalizar.
+- O valor do frete e a transportadora escolhida são gravados em `orders`.
+
 ## Uploads
 
 - Imagens são validadas, convertidas para WebP qualidade 84 e enviadas ao bucket público `media`.

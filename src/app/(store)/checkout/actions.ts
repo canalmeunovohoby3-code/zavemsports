@@ -8,6 +8,10 @@ import {
   zodFieldErrors,
 } from "@/lib/validation";
 import type { ActionState } from "@/lib/action-state";
+import {
+  calculateShipping,
+  ShippingError,
+} from "@/lib/shipping-server";
 
 export async function placeOrderAction(
   _previous: ActionState,
@@ -94,11 +98,52 @@ export async function placeOrderAction(
     };
   }
 
+  let quotes;
+  try {
+    quotes = await calculateShipping({
+      destinationCep: parsed.data.addressCep,
+      items,
+    });
+  } catch (error) {
+    if (error instanceof ShippingError) {
+      return {
+        status: "error",
+        message: error.message,
+        fieldErrors: {
+          shippingServiceId: ["Calcule e selecione uma opção de frete."],
+        },
+      };
+    }
+    return {
+      status: "error",
+      message: "Não foi possível confirmar o frete agora. Tente novamente.",
+    };
+  }
+
+  const selectedServiceId = String(
+    formData.get("shippingServiceId") ?? "",
+  ).trim();
+  const selected = quotes.find((quote) => quote.id === selectedServiceId);
+  if (!selected) {
+    return {
+      status: "error",
+      message: "Selecione uma opção de frete válida antes de finalizar.",
+      fieldErrors: {
+        shippingServiceId: ["Selecione uma opção de frete."],
+      },
+    };
+  }
+
   const { OrderError, placeOrder } = await import("@/lib/orders");
 
   try {
     const order = await placeOrder({
       ...parsed.data,
+      shippingMethod: selected.label,
+      shippingCents: selected.priceCents,
+      shippingServiceId: selected.serviceId,
+      shippingCompany: selected.company,
+      shippingDeliveryDays: selected.deliveryDays,
       items,
       expectedSubtotalCents,
     });

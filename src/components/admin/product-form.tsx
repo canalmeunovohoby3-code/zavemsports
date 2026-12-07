@@ -35,6 +35,10 @@ type ProductFormProps = {
     compareAtCents: number | null;
     isActive: boolean;
     isFeatured: boolean;
+    weightKg: number;
+    heightCm: number;
+    widthCm: number;
+    lengthCm: number;
     images: AdminImage[];
     variants: FormVariant[];
   } | null;
@@ -389,6 +393,95 @@ export function ProductForm({ categories, product }: ProductFormProps) {
                 O estoque é individual por tamanho. Variações com estoque zero
                 aparecem como esgotadas na loja e não podem ser adicionadas ao
                 carrinho.
+              </p>
+            </div>
+          </section>
+
+          <section className="border border-line bg-surface">
+            <div className="border-b border-line px-5 py-4">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
+                Logística
+              </h2>
+            </div>
+            <div className="p-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="weightKg" className="field-label">
+                    Peso (kg)
+                  </label>
+                  <input
+                    id="weightKg"
+                    name="weightKg"
+                    type="number"
+                    min={0.01}
+                    max={100}
+                    step={0.001}
+                    required
+                    defaultValue={product?.weightKg ?? 0.3}
+                    className="input"
+                  />
+                  {state.fieldErrors?.weightKg?.[0] ? (
+                    <p className="field-error">{state.fieldErrors.weightKg[0]}</p>
+                  ) : null}
+                </div>
+                <div>
+                  <label htmlFor="heightCm" className="field-label">
+                    Altura da embalagem (cm)
+                  </label>
+                  <input
+                    id="heightCm"
+                    name="heightCm"
+                    type="number"
+                    min={1}
+                    max={200}
+                    required
+                    defaultValue={product?.heightCm ?? 4}
+                    className="input"
+                  />
+                  {state.fieldErrors?.heightCm?.[0] ? (
+                    <p className="field-error">{state.fieldErrors.heightCm[0]}</p>
+                  ) : null}
+                </div>
+                <div>
+                  <label htmlFor="widthCm" className="field-label">
+                    Largura da embalagem (cm)
+                  </label>
+                  <input
+                    id="widthCm"
+                    name="widthCm"
+                    type="number"
+                    min={1}
+                    max={200}
+                    required
+                    defaultValue={product?.widthCm ?? 16}
+                    className="input"
+                  />
+                  {state.fieldErrors?.widthCm?.[0] ? (
+                    <p className="field-error">{state.fieldErrors.widthCm[0]}</p>
+                  ) : null}
+                </div>
+                <div>
+                  <label htmlFor="lengthCm" className="field-label">
+                    Comprimento da embalagem (cm)
+                  </label>
+                  <input
+                    id="lengthCm"
+                    name="lengthCm"
+                    type="number"
+                    min={1}
+                    max={200}
+                    required
+                    defaultValue={product?.lengthCm ?? 20}
+                    className="input"
+                  />
+                  {state.fieldErrors?.lengthCm?.[0] ? (
+                    <p className="field-error">{state.fieldErrors.lengthCm[0]}</p>
+                  ) : null}
+                </div>
+              </div>
+              <p className="mt-3 text-[10px] leading-relaxed text-muted">
+                Esses dados alimentam a cotação do Melhor Envio. Ajuste a
+                embalagem real quando o produto tiver volume diferente.
               </p>
             </div>
           </section>

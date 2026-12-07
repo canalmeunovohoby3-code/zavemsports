@@ -47,6 +47,10 @@ type ProductRow = {
   createdAt: string | Date;
   description?: string;
   details?: string;
+  weightKg?: number | string;
+  heightCm?: number;
+  widthCm?: number;
+  lengthCm?: number;
 };
 
 type ImageRow = {
@@ -287,6 +291,10 @@ const productSelect = `
       FROM product_variants v
       WHERE v.product_id = p.id AND v.stock > 0
     ) AS "sizesCsv",
+    p.weight_kg AS "weightKg",
+    p.height_cm AS "heightCm",
+    p.width_cm AS "widthCm",
+    p.length_cm AS "lengthCm",
     p.created_at AS "createdAt"
   FROM products p
   JOIN categories c ON c.id = p.category_id
@@ -406,12 +414,15 @@ async function hydrateProduct(row: ProductRow): Promise<ProductDetail> {
     ...mapProduct(row),
     description: row.description ?? "",
     details: row.details ?? "",
-    images,
+    weightKg: Number(row.weightKg ?? 0.3),
+    heightCm: Number(row.heightCm ?? 4),
+    widthCm: Number(row.widthCm ?? 16),
+    lengthCm: Number(row.lengthCm ?? 20),
+    images: images.map((image) => ({ ...image, sortOrder: Number(image.sortOrder) })),
     variants: variants.map((variant) => ({
       ...variant,
-      size: String(variant.size),
       stock: Number(variant.stock),
-      sku: variant.sku ?? "",
+      sortOrder: Number(variant.sortOrder),
     })),
   };
 }
@@ -455,6 +466,10 @@ export type ProductInput = {
   compareAtCents: number | null;
   isActive: boolean;
   isFeatured: boolean;
+  weightKg: number;
+  heightCm: number;
+  widthCm: number;
+  lengthCm: number;
   images: Array<{ url: string; alt: string }>;
   variants: Array<{ size: string; stock: number; sku: string }>;
 };
@@ -469,8 +484,9 @@ export async function createProduct(input: ProductInput) {
       .prepare(
         `INSERT INTO products
           (name, slug, category_id, description, details, price_cents,
-           compare_at_cents, is_active, is_featured, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           compare_at_cents, is_active, is_featured, weight_kg, height_cm,
+           width_cm, length_cm, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          RETURNING id`,
       )
       .run(
@@ -483,6 +499,10 @@ export async function createProduct(input: ProductInput) {
         input.compareAtCents,
         input.isActive,
         input.isFeatured,
+        input.weightKg,
+        input.heightCm,
+        input.widthCm,
+        input.lengthCm,
         now,
         now,
       );
@@ -524,7 +544,8 @@ export async function updateProduct(id: number, input: ProductInput) {
         `UPDATE products SET
           name = ?, category_id = ?, description = ?, details = ?,
           price_cents = ?, compare_at_cents = ?, is_active = ?,
-          is_featured = ?, updated_at = ?
+          is_featured = ?, weight_kg = ?, height_cm = ?, width_cm = ?,
+          length_cm = ?, updated_at = ?
          WHERE id = ?`,
       )
       .run(
@@ -536,6 +557,10 @@ export async function updateProduct(id: number, input: ProductInput) {
         input.compareAtCents,
         input.isActive,
         input.isFeatured,
+        input.weightKg,
+        input.heightCm,
+        input.widthCm,
+        input.lengthCm,
         now,
         id,
       );
@@ -603,6 +628,59 @@ export async function updateProduct(id: number, input: ProductInput) {
 
 export async function deleteProduct(id: number) {
   await getDb().prepare("DELETE FROM products WHERE id = ?").run(id);
+}
+
+export type ShippingVariantRow = {
+  variantId: number;
+  productId: number;
+  productName: string;
+  size: string;
+  priceCents: number;
+  weightKg: number;
+  heightCm: number;
+  widthCm: number;
+  lengthCm: number;
+  variantStock: number;
+  productActive: boolean;
+  categoryActive: boolean;
+};
+
+export async function getShippingItemByVariant(
+  variantId: number,
+): Promise<ShippingVariantRow | null> {
+  const row = await getDb()
+    .prepare(
+      `SELECT
+        v.id AS "variantId",
+        v.product_id AS "productId",
+        p.name AS "productName",
+        v.size,
+        p.price_cents AS "priceCents",
+        p.weight_kg AS "weightKg",
+        p.height_cm AS "heightCm",
+        p.width_cm AS "widthCm",
+        p.length_cm AS "lengthCm",
+        v.stock AS "variantStock",
+        p.is_active AS "productActive",
+        c.is_active AS "categoryActive"
+       FROM product_variants v
+       JOIN products p ON p.id = v.product_id
+       JOIN categories c ON c.id = p.category_id
+       WHERE v.id = ?`,
+    )
+    .get<ShippingVariantRow>(variantId);
+
+  if (!row) return null;
+
+  return {
+    ...row,
+    priceCents: Number(row.priceCents),
+    weightKg: Number(row.weightKg),
+    heightCm: Number(row.heightCm),
+    widthCm: Number(row.widthCm),
+    lengthCm: Number(row.lengthCm),
+    variantStock: Number(row.variantStock),
+  };
 }
 
 export async function listAvailableSizes() {
@@ -793,6 +871,9 @@ async function mapOrderDetail(
     addressState: string;
     notes: string;
     shippingMethod: string;
+    shippingServiceId: string;
+    shippingCompany: string;
+    shippingDeliveryDays: number | null;
     updatedAt: string | Date;
   },
 ): Promise<OrderDetail> {
@@ -817,6 +898,9 @@ const orderDetailSelect = `
     o.subtotal_cents AS "subtotalCents",
     o.shipping_cents AS "shippingCents",
     o.shipping_method AS "shippingMethod",
+    o.shipping_service_id AS "shippingServiceId",
+    o.shipping_company AS "shippingCompany",
+    o.shipping_delivery_days AS "shippingDeliveryDays",
     o.customer_name AS "customerName",
     o.customer_email AS "customerEmail",
     o.customer_phone AS "customerPhone",

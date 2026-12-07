@@ -5,7 +5,6 @@ import { AdminNotice } from "@/components/admin/admin-notice";
 import { SettingsForm } from "@/components/admin/settings-form";
 import { getSettings, isWhatsAppPending } from "@/lib/settings";
 import { getPaymentProviderStatus } from "@/lib/payments";
-import { SHIPPING_NOTICE } from "@/lib/shipping";
 
 export const metadata = { title: "Configurações" };
 
@@ -13,6 +12,8 @@ export default async function AdminSettingsPage() {
   const settings = await getSettings();
   const payment = getPaymentProviderStatus();
   const whatsappPending = isWhatsAppPending(settings);
+  const shippingConfigured = Boolean(process.env.MELHOR_ENVIO_TOKEN);
+  const shippingSandbox = process.env.MELHOR_ENVIO_SANDBOX === "true";
 
   return (
     <div className="space-y-6">
@@ -41,14 +42,22 @@ export default async function AdminSettingsPage() {
         {payment.configured
           ? " e possui credenciais configuradas no ambiente. A integração de cobrança ainda precisa ser concluída no código."
           : " e não processa cobranças. Os pedidos são registrados como aguardando pagamento e confirmados manualmente pela loja."}{" "}
-        {SHIPPING_NOTICE}
+        {shippingConfigured
+          ? `A cotação do Melhor Envio está configurada em ${
+              shippingSandbox ? "sandbox" : "produção"
+            }.`
+          : "A cotação do Melhor Envio está indisponível: configure MELHOR_ENVIO_TOKEN no .env.local."}
       </AdminNotice>
 
       <SettingsForm
         settings={settings}
         paymentLabel={payment.label}
         paymentConfigured={payment.configured}
-        shippingNote="cálculo manual/sob confirmação"
+        shippingNote={
+          shippingConfigured
+            ? `Melhor Envio ${shippingSandbox ? "sandbox" : "produção"}`
+            : "token do Melhor Envio pendente"
+        }
       />
     </div>
   );

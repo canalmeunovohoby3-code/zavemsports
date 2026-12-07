@@ -137,6 +137,10 @@ export async function saveProductAction(
     compareAtCents,
     isActive,
     isFeatured,
+    weightKg: String(formData.get("weightKg") ?? ""),
+    heightCm: String(formData.get("heightCm") ?? ""),
+    widthCm: String(formData.get("widthCm") ?? ""),
+    lengthCm: String(formData.get("lengthCm") ?? ""),
     images,
     variants,
   });

@@ -1,13 +1,17 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { useCart } from "@/components/store/cart-provider";
+import { ShippingQuotePicker } from "@/components/store/shipping-quote-picker";
 import { formatPrice } from "@/lib/format";
-import { SHIPPING_PENDING_LABEL, SHIPPING_NOTICE } from "@/lib/shipping";
+import { SHIPPING_PENDING_LABEL, type ShippingQuote } from "@/lib/shipping";
 
 export function CartView() {
+  const [cep, setCep] = useState("");
+  const [shipping, setShipping] = useState<ShippingQuote | null>(null);
   const {
     items,
     isReady,
@@ -16,6 +20,16 @@ export function CartView() {
     subtotalCents,
     itemCount,
   } = useCart();
+
+  const changeQuantity = (variantId: number, quantity: number) => {
+    setShipping(null);
+    updateQuantity(variantId, quantity);
+  };
+
+  const removeCartItem = (variantId: number) => {
+    setShipping(null);
+    removeItem(variantId);
+  };
 
   if (!isReady) {
     return (
@@ -128,7 +142,7 @@ export function CartView() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => removeItem(item.variantId)}
+                    onClick={() => removeCartItem(item.variantId)}
                     className="shrink-0 p-1 text-muted transition hover:text-danger"
                     aria-label={`Remover ${item.name} do carrinho`}
                   >
@@ -141,7 +155,7 @@ export function CartView() {
                     <button
                       type="button"
                       onClick={() =>
-                        updateQuantity(item.variantId, item.quantity - 1)
+                        changeQuantity(item.variantId, item.quantity - 1)
                       }
                       className="flex h-full w-9 items-center justify-center text-muted transition hover:text-ink"
                       aria-label={`Diminuir quantidade de ${item.name}`}
@@ -154,7 +168,7 @@ export function CartView() {
                     <button
                       type="button"
                       onClick={() =>
-                        updateQuantity(item.variantId, item.quantity + 1)
+                        changeQuantity(item.variantId, item.quantity + 1)
                       }
                       disabled={item.quantity >= Math.min(item.stock, 10)}
                       className="flex h-full w-9 items-center justify-center text-muted transition hover:text-ink disabled:opacity-30"
@@ -188,6 +202,24 @@ export function CartView() {
         </div>
 
         <aside className="lg:sticky lg:top-36 lg:self-start">
+          <div className="mb-4 border border-line bg-white p-5">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
+              Calcular frete
+            </p>
+            <div className="mt-3">
+              <ShippingQuotePicker
+                items={items.map((item) => ({
+                  variantId: item.variantId,
+                  quantity: item.quantity,
+                }))}
+                destinationCep={cep}
+                onDestinationCepChange={setCep}
+                selectedServiceId={shipping?.id ?? ""}
+                onSelect={setShipping}
+              />
+            </div>
+          </div>
+
           <div className="border border-line bg-[#f7f7f5] p-6">
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
               Resumo
@@ -199,26 +231,49 @@ export function CartView() {
               </div>
               <div className="flex items-center justify-between gap-4">
                 <span className="text-muted">Frete</span>
-                <span className="text-[10px] uppercase tracking-[0.08em] text-[var(--color-warning)]">
-                  {SHIPPING_PENDING_LABEL}
+                <span className="text-right text-xs">
+                  {shipping ? (
+                    <>
+                      <span className="block tabular-nums text-ink">
+                        {formatPrice(shipping.priceCents)}
+                      </span>
+                      <span className="block text-[9px] text-muted">
+                        {shipping.label}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-[10px] uppercase tracking-[0.08em] text-[var(--color-warning)]">
+                      {SHIPPING_PENDING_LABEL}
+                    </span>
+                  )}
                 </span>
               </div>
             </div>
             <div className="flex items-baseline justify-between gap-4 py-4">
               <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink">
-                Total dos produtos
+                Total
               </span>
               <span className="font-display text-2xl font-semibold tabular-nums text-ink">
-                {formatPrice(subtotalCents)}
+                {formatPrice(subtotalCents + (shipping?.priceCents ?? 0))}
               </span>
             </div>
             <p className="text-[10px] leading-relaxed text-muted">
-              {SHIPPING_NOTICE}
+              Calcule o frete pelo CEP acima para incluir o valor no total.
             </p>
-            <Link href="/checkout" className="btn btn-lime btn-block mt-5">
-              Finalizar compra
-              <ArrowRight size={14} />
-            </Link>
+            {shipping ? (
+              <Link href="/checkout" className="btn btn-lime btn-block mt-5">
+                Finalizar compra
+                <ArrowRight size={14} />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="btn btn-lime btn-block mt-5 opacity-50"
+              >
+                Calcule o frete para continuar
+              </button>
+            )}
             <p className="mt-3 text-center text-[10px] leading-relaxed text-muted">
               Estoque e preços são confirmados na finalização.
             </p>

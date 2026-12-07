@@ -13,11 +13,12 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { useCart } from "@/components/store/cart-provider";
+import { ShippingQuotePicker } from "@/components/store/shipping-quote-picker";
 import { placeOrderAction } from "@/app/(store)/checkout/actions";
 import type { ActionState } from "@/lib/action-state";
 import { submitAction } from "@/lib/submit-action";
 import { formatPrice, onlyDigits } from "@/lib/format";
-import { SHIPPING_PENDING_LABEL, SHIPPING_NOTICE } from "@/lib/shipping";
+import { SHIPPING_PENDING_LABEL, type ShippingQuote } from "@/lib/shipping";
 import { PAYMENT_PENDING_NOTICE } from "@/lib/payments";
 
 const initialState: ActionState = { status: "idle" };
@@ -31,6 +32,9 @@ export function CheckoutForm() {
     initialState,
   );
   const [cepStatus, setCepStatus] = useState<CepStatus>("idle");
+  const [addressCep, setAddressCep] = useState("");
+  const [shipping, setShipping] = useState<ShippingQuote | null>(null);
+  const [shippingClientError, setShippingClientError] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   const cepRef = useRef<HTMLInputElement>(null);
   const redirected = useRef(false);
@@ -45,7 +49,7 @@ export function CheckoutForm() {
   }, [state, clearCart, router]);
 
   const handleCepBlur = async () => {
-    const digits = onlyDigits(cepRef.current?.value ?? "");
+    const digits = onlyDigits(addressCep);
     if (digits.length !== 8) return;
 
     setCepStatus("loading");
@@ -167,12 +171,24 @@ export function CheckoutForm() {
           ref={formRef}
           onSubmit={(event) => {
             event.preventDefault();
+            if (!shipping) {
+              setShippingClientError(
+                "Calcule o frete e selecione uma opção antes de finalizar.",
+              );
+              return;
+            }
+            setShippingClientError("");
             submitAction(formAction, event.currentTarget);
           }}
           className="min-w-0 space-y-4"
         >
           <input type="hidden" name="items" value={itemsPayload} />
           <input type="hidden" name="expectedSubtotalCents" value={subtotalCents} />
+          <input
+            type="hidden"
+            name="shippingServiceId"
+            value={shipping?.id ?? ""}
+          />
 
           {state.status === "error" ? (
             <div className="border border-[#efc9c4] bg-[#fdf1ef] px-4 py-3.5 text-sm leading-relaxed text-[#a53227]">
@@ -257,6 +273,12 @@ export function CheckoutForm() {
                   autoComplete="postal-code"
                   maxLength={9}
                   required
+                  value={addressCep}
+                  onChange={(event) => {
+                    setAddressCep(event.target.value);
+                    setShipping(null);
+                    setShippingClientError("");
+                  }}
                   className="input"
                   placeholder="00000-000"
                   onBlur={handleCepBlur}
@@ -372,9 +394,26 @@ export function CheckoutForm() {
                 <FieldError field="notes" state={state} />
               </div>
             </div>
-            <p className="mt-4 border-t border-line pt-3 text-[10px] leading-relaxed text-muted">
-              {SHIPPING_NOTICE}
-            </p>
+            <div className="mt-5 border-t border-line pt-4">
+              <p className="field-label">Frete</p>
+              <ShippingQuotePicker
+                key={onlyDigits(addressCep)}
+                items={items.map((item) => ({
+                  variantId: item.variantId,
+                  quantity: item.quantity,
+                }))}
+                destinationCep={addressCep}
+                hideCepInput
+                selectedServiceId={shipping?.id ?? ""}
+                onSelect={setShipping}
+              />
+              {shippingClientError ? (
+                <p className="mt-2 text-[11px] leading-relaxed text-[#a53227]">
+                  {shippingClientError}
+                </p>
+              ) : null}
+              <FieldError field="shippingServiceId" state={state} />
+            </div>
           </section>
 
           <section className="border border-line bg-white p-5 md:p-6">
@@ -515,16 +554,29 @@ export function CheckoutForm() {
               </div>
               <div className="flex items-center justify-between gap-4 py-1">
                 <span className="text-muted">Frete</span>
-                <span className="text-[10px] uppercase tracking-[0.08em] text-[var(--color-warning)]">
-                  {SHIPPING_PENDING_LABEL}
+                <span className="text-right text-xs">
+                  {shipping ? (
+                    <>
+                      <span className="block tabular-nums text-ink">
+                        {formatPrice(shipping.priceCents)}
+                      </span>
+                      <span className="block text-[9px] text-muted">
+                        {shipping.label}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-[10px] uppercase tracking-[0.08em] text-[var(--color-warning)]">
+                      {SHIPPING_PENDING_LABEL}
+                    </span>
+                  )}
                 </span>
               </div>
               <div className="mt-3 flex items-baseline justify-between gap-4 border-t border-line pt-4">
                 <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink">
-                  Total dos produtos
+                  Total
                 </span>
                 <span className="font-display text-xl font-semibold tabular-nums">
-                  {formatPrice(subtotalCents)}
+                  {formatPrice(subtotalCents + (shipping?.priceCents ?? 0))}
                 </span>
               </div>
             </div>

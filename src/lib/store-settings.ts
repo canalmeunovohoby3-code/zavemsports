@@ -20,6 +20,7 @@ export type StoreSettings = {
   instagramUrl: string;
   logoUrl: string;
   contactEmail: string;
+  originCep: string;
 };
 
 export const defaultStoreSettings: StoreSettings = {
@@ -37,6 +38,7 @@ export const defaultStoreSettings: StoreSettings = {
   instagramUrl: siteConfig.defaultSettings.instagram_url,
   logoUrl: siteConfig.defaultSettings.logo_url,
   contactEmail: siteConfig.defaultSettings.contact_email,
+  originCep: siteConfig.defaultSettings.origin_cep,
 };
 
 export function getWhatsAppHref(

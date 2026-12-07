@@ -25,6 +25,11 @@ export type PlaceOrderInput = {
   addressState: string;
   notes: string;
   paymentMethod: PaymentMethod;
+  shippingMethod: string;
+  shippingCents: number;
+  shippingServiceId: string;
+  shippingCompany: string;
+  shippingDeliveryDays: number | null;
   items: Array<{ variantId: number; quantity: number }>;
   expectedSubtotalCents: number;
 };
@@ -158,17 +163,20 @@ export async function placeOrder(input: PlaceOrderInput) {
 
     const orderNumber = await generateOrderNumber(tx);
     const publicToken = randomBytes(24).toString("hex");
+    const shippingCents = Math.max(0, Math.round(input.shippingCents));
+    const totalCents = subtotalCents + shippingCents;
 
     const orderResult = await tx
       .prepare(
         `INSERT INTO orders
           (order_number, public_token, customer_id, status, payment_method,
-           shipping_method, shipping_cents, subtotal_cents, total_cents,
-           customer_name, customer_email, customer_phone, address_cep,
-           address_street, address_number, address_complement,
+           shipping_method, shipping_cents, shipping_service_id,
+           shipping_company, shipping_delivery_days, subtotal_cents,
+           total_cents, customer_name, customer_email, customer_phone,
+           address_cep, address_street, address_number, address_complement,
            address_neighborhood, address_city, address_state, notes,
            created_at, updated_at)
-         VALUES (?, ?, ?, 'pending_payment', ?, 'a_calcular', NULL, ?, ?,
+         VALUES (?, ?, ?, 'pending_payment', ?, ?, ?, ?, ?, ?, ?, ?,
            ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          RETURNING id`,
       )
@@ -177,8 +185,13 @@ export async function placeOrder(input: PlaceOrderInput) {
         publicToken,
         customer.id,
         input.paymentMethod,
+        input.shippingMethod,
+        shippingCents,
+        input.shippingServiceId,
+        input.shippingCompany,
+        input.shippingDeliveryDays,
         subtotalCents,
-        subtotalCents,
+        totalCents,
         input.customerName,
         input.customerEmail,
         onlyDigits(input.customerPhone),

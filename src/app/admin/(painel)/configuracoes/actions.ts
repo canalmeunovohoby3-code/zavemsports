@@ -55,6 +55,11 @@ const settingsSchema = z.object({
   instagramUrl: z.string().trim().max(300).default(""),
   logoUrl: z.string().trim().max(1000).default(""),
   contactEmail: z.string().trim().max(160).default(""),
+  originCep: z
+    .string()
+    .trim()
+    .regex(/^\d{8}$|^$/, "Informe o CEP de origem com 8 dígitos.")
+    .default(""),
 });
 
 export async function updateSettingsAction(
@@ -78,6 +83,7 @@ export async function updateSettingsAction(
     instagramUrl: String(formData.get("instagramUrl") ?? "").trim(),
     logoUrl: String(formData.get("logoUrl") ?? ""),
     contactEmail: String(formData.get("contactEmail") ?? "").trim(),
+    originCep: onlyDigits(String(formData.get("originCep") ?? "")),
   };
 
   const parsed = settingsSchema.safeParse(raw);
@@ -179,6 +185,7 @@ export async function updateSettingsAction(
     instagramUrl: data.instagramUrl,
     logoUrl: data.logoUrl,
     contactEmail: data.contactEmail,
+    originCep: data.originCep,
   });
 
   revalidatePath("/", "layout");

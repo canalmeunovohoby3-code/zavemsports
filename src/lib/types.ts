@@ -56,6 +56,10 @@ export type ProductVariant = {
 export type ProductDetail = ProductSummary & {
   description: string;
   details: string;
+  weightKg: number;
+  heightCm: number;
+  widthCm: number;
+  lengthCm: number;
   images: ProductImage[];
   variants: ProductVariant[];
 };
@@ -101,6 +105,9 @@ export type OrderDetail = OrderSummary & {
   addressState: string;
   notes: string;
   shippingMethod: string;
+  shippingServiceId: string;
+  shippingCompany: string;
+  shippingDeliveryDays: number | null;
   items: OrderItem[];
   updatedAt: string;
 };
@@ -119,6 +126,10 @@ export type CustomerSummary = {
 export type AdminProduct = ProductSummary & {
   description: string;
   details: string;
+  weightKg: number;
+  heightCm: number;
+  widthCm: number;
+  lengthCm: number;
   images: ProductImage[];
   variants: ProductVariant[];
 };

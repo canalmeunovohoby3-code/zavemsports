@@ -28,6 +28,7 @@ const keyMap: Record<string, keyof StoreSettings> = {
   instagram_url: "instagramUrl",
   logo_url: "logoUrl",
   contact_email: "contactEmail",
+  origin_cep: "originCep",
 };
 
 const reverseKeyMap = Object.fromEntries(

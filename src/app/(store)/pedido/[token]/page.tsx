@@ -81,13 +81,17 @@ export default async function OrderPage({
         </div>
         <div className="border border-line bg-[#f7f7f5] p-5 md:min-w-[220px]">
           <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted">
-            Total dos produtos
+            Total
           </p>
           <p className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-ink">
             {formatPrice(order.totalCents)}
           </p>
-          <p className="mt-1 text-[10px] text-[var(--color-warning)]">
-            Frete: {SHIPPING_PENDING_LABEL}
+          <p className="mt-1 text-[10px] text-muted">
+            Frete:{" "}
+            {order.shippingCents == null
+              ? SHIPPING_PENDING_LABEL
+              : formatPrice(order.shippingCents)}
+            {order.shippingMethod ? ` · ${order.shippingMethod}` : ""}
           </p>
         </div>
       </header>
@@ -208,7 +212,13 @@ export default async function OrderPage({
                 CEP {formatCep(order.addressCep)}
               </p>
               <p className="mt-3 text-[10px] leading-relaxed text-muted">
-                {SHIPPING_NOTICE}
+                {order.shippingMethod
+                  ? `${order.shippingMethod}${
+                      order.shippingDeliveryDays
+                        ? ` · ${order.shippingDeliveryDays} dias úteis`
+                        : ""
+                    }`
+                  : SHIPPING_NOTICE}
               </p>
             </div>
             <div className="border border-line bg-[#f7f7f5] p-5">
@@ -263,15 +273,24 @@ export default async function OrderPage({
                 </span>
               </div>
               <div className="flex items-center justify-between gap-4">
-                <span className="text-muted">Frete</span>
-                <span className="text-[10px] uppercase tracking-[0.08em] text-[var(--color-warning)]">
-                  {SHIPPING_PENDING_LABEL}
+                <span className="text-muted">
+                  Frete
+                  {order.shippingMethod ? (
+                    <span className="block text-[9px] text-muted">
+                      {order.shippingMethod}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="tabular-nums">
+                  {order.shippingCents == null
+                    ? SHIPPING_PENDING_LABEL
+                    : formatPrice(order.shippingCents)}
                 </span>
               </div>
             </div>
             <div className="flex items-baseline justify-between gap-4 border-b border-line py-4">
               <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink">
-                Total dos produtos
+                Total
               </span>
               <span className="font-display text-xl font-semibold tabular-nums text-ink">
                 {formatPrice(order.totalCents)}

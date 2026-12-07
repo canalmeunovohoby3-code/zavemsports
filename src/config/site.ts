@@ -98,6 +98,7 @@
     instagram_url: "",
     logo_url: "/brand/logo-zeven.png",
     contact_email: "",
+    origin_cep: "",
   },
 } as const;
 

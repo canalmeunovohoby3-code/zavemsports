@@ -116,6 +116,10 @@ export default async function EditProductPage({
           compareAtCents: product.compareAtCents,
           isActive: product.isActive,
           isFeatured: product.isFeatured,
+          weightKg: product.weightKg,
+          heightCm: product.heightCm,
+          widthCm: product.widthCm,
+          lengthCm: product.lengthCm,
           images: product.images.map((image) => ({
             url: image.url,
             alt: image.alt,
