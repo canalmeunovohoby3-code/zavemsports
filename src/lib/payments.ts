@@ -40,15 +40,23 @@ export type PaymentProviderStatus = {
 };
 
 export const PAYMENT_PENDING_NOTICE =
-  "O pedido será registrado como Aguardando pagamento. Nenhuma cobrança é realizada neste site; a loja entrará em contato pelos dados informados para concluir o PIX ou o cartão.";
+  "O pedido será registrado como Aguardando pagamento. O Pix e o cartão são processados pelo Mercado Pago; o status é atualizado automaticamente após a confirmação.";
 
 export function getPaymentProviderStatus(): PaymentProviderStatus {
+  if (process.env.MERCADO_PAGO_ACCESS_TOKEN) {
+    return {
+      id: "mercadopago",
+      configured: true,
+      label: "Mercado Pago",
+    };
+  }
+
   const provider = (process.env.PAYMENT_PROVIDER ?? "none") as PaymentProviderId;
 
   if (provider === "mercadopago") {
     return {
       id: provider,
-      configured: Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN),
+      configured: false,
       label: "Mercado Pago",
     };
   }
@@ -62,8 +70,8 @@ export function getPaymentProviderStatus(): PaymentProviderStatus {
   }
 
   return {
-    id: "none",
+    id: "mercadopago",
     configured: false,
-    label: "Pagamento combinado com a loja",
+    label: "Mercado Pago",
   };
 }

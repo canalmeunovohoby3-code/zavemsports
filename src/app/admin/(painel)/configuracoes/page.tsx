@@ -40,8 +40,8 @@ export default async function AdminSettingsPage() {
       <AdminNotice tone="info" title="Pagamento e frete">
         O gateway está como <strong className="text-soft">{payment.label}</strong>
         {payment.configured
-          ? " e possui credenciais configuradas no ambiente. A integração de cobrança ainda precisa ser concluída no código."
-          : " e não processa cobranças. Os pedidos são registrados como aguardando pagamento e confirmados manualmente pela loja."}{" "}
+          ? " e possui credenciais configuradas. Pix e cartão são processados pelo Mercado Pago e o status é atualizado por polling/webhook."
+          : " e ainda não possui credenciais. O checkout fica bloqueado até configurar o access token e a public key."}{" "}
         {shippingConfigured
           ? `A cotação do Melhor Envio está configurada em ${
               shippingSandbox ? "sandbox" : "produção"

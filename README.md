@@ -160,6 +160,20 @@ O comando cria ou rotaciona o usuário `demo@zeven.local`, gera uma senha aleat�
 
 Antes de criar o acesso definitivo com `npm run admin:create`, remova o acesso de demonstração.
 
+## Pagamento com Mercado Pago
+
+- Configure no `.env.local`:
+  - `MERCADO_PAGO_ACCESS_TOKEN`
+  - `NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY`
+  - `MERCADO_PAGO_WEBHOOK_SECRET`
+  - `MERCADO_PAGO_SANDBOX=true` para testes ou `false` para produção.
+- Pix: cobrança criada no servidor via `POST /v1/payments`; o pedido exibe QR Code, código copia e cola e atualização automática de status.
+- Cartão: tokenizado no navegador pelo Mercado Pago; o servidor recebe apenas o token, nunca os dados crus do cartão.
+- O valor cobrado é calculado no servidor: produtos no Postgres + frete recalculado.
+- Webhook: `POST /api/webhooks/mercadopago`, com validação de assinatura quando o segredo está configurado.
+- Pagamento aprovado confirma o pedido. Recusado, cancelado ou estornado cancela o pedido e devolve o estoque reservado.
+- Em ambiente local, o webhook precisa de uma URL HTTPS pública (túnel); o polling de status funciona sem webhook.
+
 ## Frete com Melhor Envio
 
 - Configure no `.env.local`:

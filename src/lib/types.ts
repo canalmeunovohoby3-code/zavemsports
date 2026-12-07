@@ -108,6 +108,14 @@ export type OrderDetail = OrderSummary & {
   shippingServiceId: string;
   shippingCompany: string;
   shippingDeliveryDays: number | null;
+  paymentProvider: string;
+  paymentId: string | null;
+  paymentStatus: string;
+  paymentStatusDetail: string;
+  pixQrCode: string;
+  pixQrCodeBase64: string;
+  pixTicketUrl: string;
+  paymentUpdatedAt: string | null;
   items: OrderItem[];
   updatedAt: string;
 };

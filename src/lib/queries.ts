@@ -874,6 +874,14 @@ async function mapOrderDetail(
     shippingServiceId: string;
     shippingCompany: string;
     shippingDeliveryDays: number | null;
+    paymentProvider: string;
+    paymentId: string | null;
+    paymentStatus: string;
+    paymentStatusDetail: string;
+    pixQrCode: string;
+    pixQrCodeBase64: string;
+    pixTicketUrl: string;
+    paymentUpdatedAt: string | Date | null;
     updatedAt: string | Date;
   },
 ): Promise<OrderDetail> {
@@ -883,6 +891,9 @@ async function mapOrderDetail(
     itemCount: Number(row.itemCount),
     createdAt: new Date(row.createdAt).toISOString(),
     updatedAt: new Date(row.updatedAt).toISOString(),
+    paymentUpdatedAt: row.paymentUpdatedAt
+      ? new Date(row.paymentUpdatedAt).toISOString()
+      : null,
     items: await getOrderItems(row.id),
   };
 }
@@ -901,6 +912,14 @@ const orderDetailSelect = `
     o.shipping_service_id AS "shippingServiceId",
     o.shipping_company AS "shippingCompany",
     o.shipping_delivery_days AS "shippingDeliveryDays",
+    o.payment_provider AS "paymentProvider",
+    o.payment_id AS "paymentId",
+    o.payment_status AS "paymentStatus",
+    o.payment_status_detail AS "paymentStatusDetail",
+    o.pix_qr_code AS "pixQrCode",
+    o.pix_qr_code_base64 AS "pixQrCodeBase64",
+    o.pix_ticket_url AS "pixTicketUrl",
+    o.payment_updated_at AS "paymentUpdatedAt",
     o.customer_name AS "customerName",
     o.customer_email AS "customerEmail",
     o.customer_phone AS "customerPhone",
@@ -952,6 +971,60 @@ export async function findOrderForTracking(
       email.trim(),
     );
   return row ? mapOrderDetail(row) : null;
+}
+
+export async function getOrderByPaymentId(paymentId: string) {
+  const row = await getDb()
+    .prepare(`${orderDetailSelect} WHERE o.payment_id = ?`)
+    .get<Parameters<typeof mapOrderDetail>[0]>(paymentId);
+  return row ? mapOrderDetail(row) : null;
+}
+
+export async function getOrderByNumber(orderNumber: string) {
+  const row = await getDb()
+    .prepare(`${orderDetailSelect} WHERE o.order_number = ?`)
+    .get<Parameters<typeof mapOrderDetail>[0]>(orderNumber);
+  return row ? mapOrderDetail(row) : null;
+}
+
+export async function updateOrderPayment(
+  orderId: number,
+  data: {
+    provider: string;
+    paymentId: string | null;
+    status: string;
+    statusDetail?: string;
+    pixQrCode?: string;
+    pixQrCodeBase64?: string;
+    pixTicketUrl?: string;
+  },
+) {
+  await getDb()
+    .prepare(
+      `UPDATE orders SET
+        payment_provider = ?,
+        payment_id = COALESCE(?, payment_id),
+        payment_status = ?,
+        payment_status_detail = ?,
+        pix_qr_code = COALESCE(?, pix_qr_code),
+        pix_qr_code_base64 = COALESCE(?, pix_qr_code_base64),
+        pix_ticket_url = COALESCE(?, pix_ticket_url),
+        payment_updated_at = ?,
+        updated_at = ?
+       WHERE id = ?`,
+    )
+    .run(
+      data.provider,
+      data.paymentId,
+      data.status,
+      data.statusDetail ?? "",
+      data.pixQrCode || null,
+      data.pixQrCodeBase64 || null,
+      data.pixTicketUrl || null,
+      new Date().toISOString(),
+      new Date().toISOString(),
+      orderId,
+    );
 }
 
 export async function listCustomers() {

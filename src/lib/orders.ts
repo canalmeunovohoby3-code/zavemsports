@@ -246,7 +246,14 @@ export async function placeOrder(input: PlaceOrderInput) {
       }
     }
 
-    return { orderNumber, publicToken, orderId, subtotalCents };
+    return {
+      orderNumber,
+      publicToken,
+      orderId,
+      subtotalCents,
+      shippingCents,
+      totalCents,
+    };
   });
 
   return run();

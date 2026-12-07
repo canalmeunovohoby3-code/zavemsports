@@ -9,6 +9,7 @@ import {
   type OrderStatus,
 } from "@/config/site";
 import { getStoreOrderByToken } from "@/lib/storefront";
+import { PaymentPanel } from "@/components/store/payment-panel";
 import { formatCep, formatDateTime, formatPrice } from "@/lib/format";
 import { SHIPPING_NOTICE, SHIPPING_PENDING_LABEL } from "@/lib/shipping";
 import { cn } from "@/lib/cn";
@@ -95,6 +96,19 @@ export default async function OrderPage({
           </p>
         </div>
       </header>
+
+      {order.paymentProvider === "mercadopago" && order.paymentId ? (
+        <PaymentPanel
+          token={order.publicToken}
+          paymentMethod={order.paymentMethod}
+          initialPaymentStatus={order.paymentStatus}
+          initialPaymentStatusDetail={order.paymentStatusDetail}
+          initialOrderStatus={order.status}
+          pixQrCode={order.pixQrCode}
+          pixQrCodeBase64={order.pixQrCodeBase64}
+          pixTicketUrl={order.pixTicketUrl}
+        />
+      ) : null}
 
       {isCanceled ? (
         <div className="mt-6 flex items-start gap-3 border border-[#efc9c4] bg-[#fdf1ef] px-4 py-3.5">
