@@ -18,7 +18,7 @@ import {
   listLowStock,
   listOrders,
 } from "@/lib/queries";
-import { getSettings, isWhatsAppPending } from "@/lib/settings";
+import { getSettings } from "@/lib/settings";
 import { formatDateTime, formatPrice } from "@/lib/format";
 
 export const metadata = { title: "Visão geral" };
@@ -30,27 +30,10 @@ export default async function AdminDashboardPage() {
     listLowStock(6),
     getSettings(),
   ]);
-  const whatsappPending = isWhatsAppPending(settings);
-
   const pendingSettings = [
-    {
-      label: "WhatsApp com número válido",
-      done: !whatsappPending,
-      href: "/admin/configuracoes",
-    },
     {
       label: "Logo oficial cadastrada",
       done: Boolean(settings.logoUrl),
-      href: "/admin/configuracoes",
-    },
-    {
-      label: "Instagram configurado",
-      done: Boolean(settings.instagramUrl),
-      href: "/admin/configuracoes",
-    },
-    {
-      label: "Banner da loja configurado",
-      done: Boolean(settings.bannerImage),
       href: "/admin/configuracoes",
     },
   ];

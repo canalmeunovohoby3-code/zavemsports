@@ -280,9 +280,9 @@ export async function createMercadoPagoPreference(input: {
     notification_url: getNotificationUrl(),
     statement_descriptor: "ZEVEN SPORTS",
     back_urls: {
-      success: `${orderUrl}?status=approved`,
-      pending: `${orderUrl}?status=pending`,
-      failure: `${siteUrl}/checkout?status=failure`,
+      success: orderUrl,
+      pending: orderUrl,
+      failure: `${siteUrl}/checkout`,
     },
     metadata: {
       order_id: String(input.orderId),

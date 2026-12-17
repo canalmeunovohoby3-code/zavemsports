@@ -264,6 +264,24 @@ export function CheckoutForm() {
                 />
                 <FieldError field="customerPhone" state={state} />
               </div>
+              <div>
+                <label htmlFor="customerDocument" className="field-label">
+                  CPF ou CNPJ
+                </label>
+                <input
+                  id="customerDocument"
+                  name="customerDocument"
+                  inputMode="numeric"
+                  maxLength={18}
+                  required
+                  className="input"
+                  placeholder="000.000.000-00 ou 00.000.000/0000-00"
+                />
+                <p className="mt-1.5 text-[10px] text-muted">
+                  Necessário para emissão de etiqueta e DC-e dos Correios.
+                </p>
+                <FieldError field="customerDocument" state={state} />
+              </div>
             </div>
           </section>
 

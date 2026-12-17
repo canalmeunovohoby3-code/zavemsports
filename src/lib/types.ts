@@ -96,6 +96,8 @@ export type OrderSummary = {
 
 export type OrderDetail = OrderSummary & {
   publicToken: string;
+  customerDocument: string;
+  trackingCode: string;
   addressCep: string;
   addressStreet: string;
   addressNumber: string;

@@ -74,10 +74,15 @@ export default async function OrderPage({
             Pedido registrado.
           </h1>
           <p className="mt-4 max-w-[560px] text-sm leading-relaxed text-muted">
-            Seu pedido foi registrado em {formatDateTime(order.createdAt)}.
-            Nenhuma cobrança automática foi realizada. A loja entrará em contato
-            pelo e-mail ou telefone informados para confirmar o pagamento e o
-            frete.
+            Seu pedido foi registrado em {formatDateTime(order.createdAt)}. O
+            pagamento é processado pelo Checkout Pro do Mercado Pago (Pix ou
+            cartão de crédito).{" "}
+            {order.paymentStatus === "approved" ||
+            ["confirmed", "processing", "shipped", "delivered"].includes(
+              order.status,
+            )
+              ? "O pagamento foi confirmado e o pedido está em andamento."
+              : "Se o pagamento ainda estiver pendente, conclua no Mercado Pago ou aguarde a confirmação automática nesta página."}
           </p>
         </div>
         <div className="border border-line bg-[#f7f7f5] p-5 md:min-w-[220px]">
@@ -235,6 +240,14 @@ export default async function OrderPage({
                     }`
                   : SHIPPING_NOTICE}
               </p>
+              {order.trackingCode ? (
+                <p className="mt-2 border-t border-line pt-2 text-[11px] text-[#444]">
+                  Código de rastreio:{" "}
+                  <span className="font-semibold text-ink">
+                    {order.trackingCode}
+                  </span>
+                </p>
+              ) : null}
             </div>
             <div className="border border-line bg-[#f7f7f5] p-5">
               <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
@@ -245,8 +258,9 @@ export default async function OrderPage({
                 {paymentMethodLabels[order.paymentMethod]}
               </div>
               <p className="mt-2.5 text-[10px] leading-relaxed text-muted">
-                Status atual: {statusLabels[order.status]}. A loja entrará em
-                contato pelos dados informados para concluir o pagamento.
+                Status atual: {statusLabels[order.status]}. O pagamento é
+                processado pelo Checkout Pro do Mercado Pago e atualizado
+                automaticamente nesta página.
               </p>
               <div className="mt-3 border-t border-line pt-3">
                 <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted">

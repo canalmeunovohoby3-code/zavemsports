@@ -33,6 +33,19 @@ const statusLabels: Record<string, string> = {
   charged_back: "Pagamento contestado",
 };
 
+const statusDetailLabels: Record<string, string> = {
+  accredited: "Pagamento confirmado pela operadora.",
+  pending_waiting_payment: "Aguardando o pagamento ser concluído.",
+  pending_waiting_transfer: "Aguardando a transferência bancária.",
+  pending_review_manual: "Pagamento em análise manual.",
+  cc_rejected_insufficient_amount: "Cartão sem limite suficiente.",
+  cc_rejected_bad_filled_card_number: "Número do cartão inválido.",
+  cc_rejected_bad_filled_date: "Validade do cartão inválida.",
+  cc_rejected_bad_filled_security_code: "Código de segurança inválido.",
+  cc_rejected_bad_filled_other: "Dados do cartão inválidos.",
+  cc_rejected_other_reason: "Pagamento recusado pela operadora.",
+};
+
 type PaymentPanelProps = {
   token: string;
   paymentMethod: string;
@@ -169,8 +182,11 @@ export function PaymentPanel({
             >
               {label}
             </p>
-            {statusDetail ? (
-              <p className="mt-1 text-[10px] text-muted">{statusDetail}</p>
+            {statusDetail &&
+            !(paymentStatus === "approved" && statusDetail === "accredited") ? (
+              <p className="mt-1 text-[10px] text-muted">
+                {statusDetailLabels[statusDetail] ?? statusDetail}
+              </p>
             ) : null}
           </div>
         </div>

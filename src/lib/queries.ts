@@ -862,6 +862,8 @@ async function getOrderItems(orderId: number): Promise<OrderItem[]> {
 async function mapOrderDetail(
   row: OrderSummaryRow & {
     publicToken: string;
+    customerDocument: string;
+    trackingCode: string;
     addressCep: string;
     addressStreet: string;
     addressNumber: string;
@@ -925,6 +927,8 @@ const orderDetailSelect = `
     o.customer_name AS "customerName",
     o.customer_email AS "customerEmail",
     o.customer_phone AS "customerPhone",
+    o.customer_document AS "customerDocument",
+    o.tracking_code AS "trackingCode",
     o.address_cep AS "addressCep",
     o.address_street AS "addressStreet",
     o.address_number AS "addressNumber",

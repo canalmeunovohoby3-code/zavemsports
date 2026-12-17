@@ -72,6 +72,7 @@ export async function placeOrderAction(
     customerName: String(formData.get("customerName") ?? ""),
     customerEmail: String(formData.get("customerEmail") ?? ""),
     customerPhone: onlyDigits(String(formData.get("customerPhone") ?? "")),
+    customerDocument: onlyDigits(String(formData.get("customerDocument") ?? "")),
     addressCep: onlyDigits(String(formData.get("addressCep") ?? "")),
     addressStreet: String(formData.get("addressStreet") ?? ""),
     addressNumber: String(formData.get("addressNumber") ?? ""),

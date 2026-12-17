@@ -10,12 +10,13 @@ export async function updateOrderStatusAction(formData: FormData) {
   await requireAdmin();
   const orderId = Number(formData.get("orderId") ?? 0);
   const status = String(formData.get("status") ?? "") as OrderStatus;
+  const trackingCode = String(formData.get("trackingCode") ?? "").trim();
 
   if (!orderId || !(status in statusLabels)) {
     redirect("/admin/pedidos?erro=Status%20inv%C3%A1lido.");
   }
 
-  const result = await updateOrderStatus(orderId, status);
+  const result = await updateOrderStatus(orderId, status, trackingCode);
   if (!result.ok) {
     redirect(
       `/admin/pedidos/${orderId}?erro=${encodeURIComponent(result.error ?? "Não foi possível atualizar.")}`,

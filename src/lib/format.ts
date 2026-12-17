@@ -3,10 +3,13 @@ const currencyFormatter = new Intl.NumberFormat("pt-BR", {
   currency: "BRL",
 });
 
+const SAO_PAULO_TIME_ZONE = "America/Sao_Paulo";
+
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
   month: "2-digit",
   year: "numeric",
+  timeZone: SAO_PAULO_TIME_ZONE,
 });
 
 const dateTimeFormatter = new Intl.DateTimeFormat("pt-BR", {
@@ -15,6 +18,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat("pt-BR", {
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
+  timeZone: SAO_PAULO_TIME_ZONE,
 });
 
 export function formatPrice(cents: number) {
@@ -41,6 +45,17 @@ export function formatCep(digits: string) {
   const clean = onlyDigits(digits).slice(0, 8);
   if (clean.length <= 5) return clean;
   return `${clean.slice(0, 5)}-${clean.slice(5)}`;
+}
+
+export function formatDocument(value: string) {
+  const clean = onlyDigits(value).slice(0, 14);
+  if (clean.length === 11) {
+    return `${clean.slice(0, 3)}.${clean.slice(3, 6)}.${clean.slice(6, 9)}-${clean.slice(9)}`;
+  }
+  if (clean.length === 14) {
+    return `${clean.slice(0, 2)}.${clean.slice(2, 5)}.${clean.slice(5, 8)}/${clean.slice(8, 12)}-${clean.slice(12)}`;
+  }
+  return clean;
 }
 
 export function formatPhone(digits: string) {

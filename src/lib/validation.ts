@@ -162,6 +162,13 @@ export const checkoutSchema = z.object({
     .trim()
     .min(10, "Informe um telefone com DDD.")
     .max(20, "Telefone inválido."),
+  customerDocument: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value.length === 11 || value.length === 14,
+      "Informe um CPF ou CNPJ válido.",
+    ),
   addressCep: z
     .string()
     .trim()

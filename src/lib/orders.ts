@@ -16,6 +16,7 @@ export type PlaceOrderInput = {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
+  customerDocument: string;
   addressCep: string;
   addressStreet: string;
   addressNumber: string;
@@ -145,17 +146,25 @@ export async function placeOrder(input: PlaceOrderInput) {
 
     if (customer) {
       await tx
-        .prepare("UPDATE customers SET name = ?, phone = ? WHERE id = ?")
-        .run(input.customerName, input.customerPhone, customer.id);
+        .prepare(
+          "UPDATE customers SET name = ?, phone = ?, document = ? WHERE id = ?",
+        )
+        .run(
+          input.customerName,
+          input.customerPhone,
+          input.customerDocument,
+          customer.id,
+        );
     } else {
       const result = await tx
         .prepare(
-          "INSERT INTO customers (name, email, phone, document, created_at) VALUES (?, ?, ?, '', ?) RETURNING id",
+          "INSERT INTO customers (name, email, phone, document, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id",
         )
         .run(
           input.customerName,
           input.customerEmail,
           input.customerPhone,
+          input.customerDocument,
           now,
         );
       customer = { id: Number(result.lastInsertRowid) };
@@ -173,11 +182,11 @@ export async function placeOrder(input: PlaceOrderInput) {
            shipping_method, shipping_cents, shipping_service_id,
            shipping_company, shipping_delivery_days, subtotal_cents,
            total_cents, customer_name, customer_email, customer_phone,
-           address_cep, address_street, address_number, address_complement,
-           address_neighborhood, address_city, address_state, notes,
-           created_at, updated_at)
+           customer_document, address_cep, address_street, address_number,
+           address_complement, address_neighborhood, address_city,
+           address_state, notes, created_at, updated_at)
          VALUES (?, ?, ?, 'pending_payment', ?, ?, ?, ?, ?, ?, ?, ?,
-           ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          RETURNING id`,
       )
       .run(
@@ -195,6 +204,7 @@ export async function placeOrder(input: PlaceOrderInput) {
         input.customerName,
         input.customerEmail,
         onlyDigits(input.customerPhone),
+        onlyDigits(input.customerDocument),
         onlyDigits(input.addressCep),
         input.addressStreet,
         input.addressNumber,
@@ -318,6 +328,7 @@ export async function expirePendingOrders(maxAgeHours = 24) {
 export async function updateOrderStatus(
   orderId: number,
   nextStatus: OrderStatus,
+  trackingCode?: string | null,
 ) {
   const run = getDb().transaction(async (tx) => {
     const order = await tx
@@ -356,9 +367,15 @@ export async function updateOrderStatus(
       }
     }
 
+    const tracking =
+      nextStatus === "shipped" && trackingCode?.trim()
+        ? trackingCode.trim()
+        : null;
     await tx
-      .prepare("UPDATE orders SET status = ?, updated_at = ? WHERE id = ?")
-      .run(nextStatus, new Date().toISOString(), orderId);
+      .prepare(
+        "UPDATE orders SET status = ?, tracking_code = COALESCE(?, tracking_code), updated_at = ? WHERE id = ?",
+      )
+      .run(nextStatus, tracking, new Date().toISOString(), orderId);
 
     return { ok: true as const };
   });

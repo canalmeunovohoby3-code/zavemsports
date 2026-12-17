@@ -22,9 +22,12 @@ import {
 import {
   formatCep,
   formatDateTime,
-  formatPhone,
+  formatDocument,
   formatPrice,
+  formatPhone,
 } from "@/lib/format";
+import { CopyAddressButton } from "@/components/admin/copy-address-button";
+import { mercadoPagoPaymentStatusLabels } from "@/lib/payments";
 import {
   SHIPPING_PENDING_LABEL,
   SHIPPING_NOTICE,
@@ -58,6 +61,14 @@ export default async function AdminOrderDetailPage({
   if (!order) notFound();
 
   const nextStatuses = orderStatusTransitions[order.status];
+  const fullAddress = [
+    `${order.addressStreet}, ${order.addressNumber}${
+      order.addressComplement ? ` — ${order.addressComplement}` : ""
+    }`,
+    order.addressNeighborhood,
+    `${order.addressCity} — ${order.addressState}`,
+    `CEP ${formatCep(order.addressCep)}`,
+  ].join("\n");
 
   return (
     <div className="space-y-6">
@@ -220,6 +231,12 @@ export default async function AdminOrderDetailPage({
                 <p>{order.customerName}</p>
                 <p className="text-muted">{order.customerEmail}</p>
                 <p className="text-muted">{formatPhone(order.customerPhone)}</p>
+                <p className="text-muted">
+                  CPF/CNPJ:{" "}
+                  {order.customerDocument
+                    ? formatDocument(order.customerDocument)
+                    : "não informado"}
+                </p>
               </div>
               <Link
                 href={`/admin/pedidos?q=${encodeURIComponent(order.customerEmail)}`}
@@ -230,11 +247,14 @@ export default async function AdminOrderDetailPage({
             </section>
 
             <section className="border border-line bg-surface p-5">
-              <div className="flex items-center gap-2">
-                <MapPin size={15} className="text-lime" />
-                <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
-                  Entrega
-                </h2>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <MapPin size={15} className="text-lime" />
+                  <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
+                    Entrega
+                  </h2>
+                </div>
+                <CopyAddressButton address={fullAddress} />
               </div>
               <p className="mt-4 text-xs leading-relaxed text-soft">
                 {order.addressStreet}, {order.addressNumber}
@@ -255,6 +275,14 @@ export default async function AdminOrderDetailPage({
                     }`
                   : SHIPPING_NOTICE}
               </p>
+              {order.trackingCode ? (
+                <p className="mt-2 text-[11px] text-soft">
+                  Código de rastreio:{" "}
+                  <span className="font-semibold text-ink">
+                    {order.trackingCode}
+                  </span>
+                </p>
+              ) : null}
             </section>
           </div>
 
@@ -294,10 +322,30 @@ export default async function AdminOrderDetailPage({
               </div>
               <div className="flex items-start gap-2 border border-lime/20 bg-lime/[0.03] px-3 py-3">
                 <ShieldCheck size={14} className="mt-0.5 shrink-0 text-lime" />
-                <p className="text-[10px] leading-relaxed text-muted">
-                  Nenhuma cobrança online é processada. Confirme o pagamento
-                  somente após validar o recebimento com o cliente.
-                </p>
+                <div className="space-y-1 text-[10px] leading-relaxed text-muted">
+                  <p>
+                    Pagamento via Checkout Pro do Mercado Pago. Status:{" "}
+                    <strong className="font-semibold text-ink">
+                      {mercadoPagoPaymentStatusLabels[order.paymentStatus] ??
+                        order.paymentStatus ??
+                        "aguardando pagamento"}
+                    </strong>
+                    .
+                  </p>
+                  {order.paymentId ? (
+                    <p>
+                      ID no Mercado Pago:{" "}
+                      <strong className="font-semibold text-ink">
+                        {order.paymentId}
+                      </strong>
+                    </p>
+                  ) : (
+                    <p>
+                      O ID do pagamento aparecerá aqui após a confirmação do
+                      Mercado Pago.
+                    </p>
+                  )}
+                </div>
               </div>
 
               {nextStatuses.length > 0 ? (
@@ -314,6 +362,23 @@ export default async function AdminOrderDetailPage({
                           name="status"
                           value={nextStatus}
                         />
+                        {nextStatus === "shipped" ? (
+                          <div className="mb-2">
+                            <label
+                              htmlFor={`tracking-${order.id}`}
+                              className="field-label text-[9px]"
+                            >
+                              Código de rastreio (opcional)
+                            </label>
+                            <input
+                              id={`tracking-${order.id}`}
+                              name="trackingCode"
+                              defaultValue={order.trackingCode}
+                              className="input h-9 min-h-9 text-xs"
+                              placeholder="Ex.: BR123456789BR"
+                            />
+                          </div>
+                        ) : null}
                         {nextStatus === "canceled" ? (
                           <ConfirmSubmit
                             message="Cancelar o pedido? O estoque das variações será devolvido ao catálogo."
