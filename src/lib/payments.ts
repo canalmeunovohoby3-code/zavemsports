@@ -40,7 +40,7 @@ export type PaymentProviderStatus = {
 };
 
 export const PAYMENT_PENDING_NOTICE =
-  "O pedido será registrado como Aguardando pagamento. O Pix e o cartão são processados pelo Mercado Pago; o status é atualizado automaticamente após a confirmação.";
+  "Você será redirecionado ao Mercado Pago para pagar com Pix ou cartão. O pedido fica aguardando a confirmação do pagamento e o estoque é reservado durante o processo.";
 
 export function getPaymentProviderStatus(): PaymentProviderStatus {
   if (process.env.MERCADO_PAGO_ACCESS_TOKEN) {

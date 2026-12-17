@@ -35,7 +35,7 @@ const statusLabels: Record<string, string> = {
 
 type PaymentPanelProps = {
   token: string;
-  paymentMethod: "pix" | "credit_card";
+  paymentMethod: string;
   initialPaymentStatus: string;
   initialPaymentStatusDetail: string;
   initialOrderStatus: string;
@@ -231,10 +231,10 @@ export function PaymentPanel({
         </div>
       ) : null}
 
-      {paymentMethod === "credit_card" && pendingStatuses.has(paymentStatus) ? (
+      {paymentMethod !== "pix" && pendingStatuses.has(paymentStatus) ? (
         <p className="mt-4 text-[11px] leading-relaxed text-muted">
-          O cartão foi enviado com segurança ao Mercado Pago. Aguardando a
-          confirmação da operadora.
+          O pagamento foi encaminhado ao Mercado Pago. Aguardando a confirmação
+          da instituição financeira; esta página atualiza automaticamente.
         </p>
       ) : null}
 

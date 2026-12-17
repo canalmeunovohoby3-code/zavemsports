@@ -150,6 +150,7 @@ export type HomeSectionMode = keyof typeof homeSectionModes;
 export const paymentMethodLabels = {
   pix: "PIX",
   credit_card: "Cartão de crédito",
+  checkout_pro: "Mercado Pago",
 } as const;
 
 export type PaymentMethod = keyof typeof paymentMethodLabels;

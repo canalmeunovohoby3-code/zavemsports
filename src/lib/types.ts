@@ -110,6 +110,7 @@ export type OrderDetail = OrderSummary & {
   shippingDeliveryDays: number | null;
   paymentProvider: string;
   paymentId: string | null;
+  paymentPreferenceId: string | null;
   paymentStatus: string;
   paymentStatusDetail: string;
   pixQrCode: string;

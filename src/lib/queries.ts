@@ -876,6 +876,7 @@ async function mapOrderDetail(
     shippingDeliveryDays: number | null;
     paymentProvider: string;
     paymentId: string | null;
+    paymentPreferenceId: string | null;
     paymentStatus: string;
     paymentStatusDetail: string;
     pixQrCode: string;
@@ -914,6 +915,7 @@ const orderDetailSelect = `
     o.shipping_delivery_days AS "shippingDeliveryDays",
     o.payment_provider AS "paymentProvider",
     o.payment_id AS "paymentId",
+    o.payment_preference_id AS "paymentPreferenceId",
     o.payment_status AS "paymentStatus",
     o.payment_status_detail AS "paymentStatusDetail",
     o.pix_qr_code AS "pixQrCode",
@@ -992,6 +994,7 @@ export async function updateOrderPayment(
   data: {
     provider: string;
     paymentId: string | null;
+    preferenceId?: string | null;
     status: string;
     statusDetail?: string;
     pixQrCode?: string;
@@ -1004,6 +1007,7 @@ export async function updateOrderPayment(
       `UPDATE orders SET
         payment_provider = ?,
         payment_id = COALESCE(?, payment_id),
+        payment_preference_id = COALESCE(?, payment_preference_id),
         payment_status = ?,
         payment_status_detail = ?,
         pix_qr_code = COALESCE(?, pix_qr_code),
@@ -1016,6 +1020,7 @@ export async function updateOrderPayment(
     .run(
       data.provider,
       data.paymentId,
+      data.preferenceId ?? null,
       data.status,
       data.statusDetail ?? "",
       data.pixQrCode || null,

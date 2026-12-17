@@ -197,8 +197,8 @@ export const checkoutSchema = z.object({
     .length(2, "Use a sigla do estado com 2 letras.")
     .transform((value) => value.toUpperCase()),
   notes: z.string().trim().max(500, "Observações muito longas.").default(""),
-  paymentMethod: z.enum(["pix", "credit_card"], {
-    message: "Selecione a forma de pagamento.",
+  paymentMethod: z.enum(["pix", "credit_card", "checkout_pro"], {
+    message: "Forma de pagamento inválida.",
   }),
 });
 

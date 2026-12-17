@@ -3,4 +3,5 @@ export type ActionState = {
   message?: string;
   fieldErrors?: Record<string, string[] | undefined>;
   token?: string;
+  redirectUrl?: string;
 };

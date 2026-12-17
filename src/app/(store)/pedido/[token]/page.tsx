@@ -97,7 +97,8 @@ export default async function OrderPage({
         </div>
       </header>
 
-      {order.paymentProvider === "mercadopago" && order.paymentId ? (
+      {order.paymentProvider === "mercadopago" &&
+      (order.paymentId || order.paymentPreferenceId) ? (
         <PaymentPanel
           token={order.publicToken}
           paymentMethod={order.paymentMethod}

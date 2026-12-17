@@ -1,7 +1,9 @@
 import type { OrderDetail } from "@/lib/types";
 import {
   createCardPayment,
+  createMercadoPagoPreference,
   createPixPayment,
+  findMercadoPagoPaymentByReference,
   getMercadoPagoPayment,
   MercadoPagoError,
   type MercadoPagoCardData,
@@ -76,12 +78,50 @@ export async function createPaymentForOrder(input: {
   return { payment, order: updatedOrder ?? order };
 }
 
+export async function createPreferenceForOrder(orderId: number) {
+  const order = await getOrderById(orderId);
+  if (!order) {
+    throw new MercadoPagoError("Pedido não encontrado.", 404);
+  }
+
+  const preference = await createMercadoPagoPreference({
+    orderId: order.id,
+    orderNumber: order.orderNumber,
+    publicToken: order.publicToken,
+    items: order.items.map((item) => ({
+      productId: item.productId,
+      title: item.productName,
+      quantity: item.quantity,
+      unitPriceCents: item.unitPriceCents,
+      imageUrl: item.imageUrl,
+    })),
+    shippingCents: order.shippingCents ?? 0,
+    shippingLabel: order.shippingMethod || "Entrega",
+    payerEmail: order.customerEmail,
+    payerName: order.customerName,
+  });
+
+  await updateOrderPayment(order.id, {
+    provider: "mercadopago",
+    paymentId: null,
+    status: "pending",
+    preferenceId: preference.id,
+  });
+
+  return { preference, order: (await getOrderById(order.id)) ?? order };
+}
+
 export async function syncOrderPayment(order: OrderDetail) {
-  if (!order.paymentId) return order;
   if (isPaymentFinal(order.paymentStatus)) return order;
 
   try {
-    const payment = await getMercadoPagoPayment(order.paymentId);
+    const payment = order.paymentId
+      ? await getMercadoPagoPayment(order.paymentId)
+      : order.paymentPreferenceId
+        ? await findMercadoPagoPaymentByReference(order.orderNumber)
+        : null;
+
+    if (!payment) return order;
     const updated = await applyPaymentResult(order, payment);
     return updated ?? order;
   } catch (error) {

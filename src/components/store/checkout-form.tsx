@@ -1,29 +1,17 @@
 ﻿"use client";
 
-import {
-  useActionState,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  CreditCard,
+  ExternalLink,
   Loader2,
   LockKeyhole,
-  QrCode,
   ShoppingBag,
 } from "lucide-react";
 import { useCart } from "@/components/store/cart-provider";
 import { ShippingQuotePicker } from "@/components/store/shipping-quote-picker";
-import {
-  MercadoPagoCardForm,
-  type CardBrickData,
-} from "@/components/store/mercado-pago-card-form";
 import { placeOrderAction } from "@/app/(store)/checkout/actions";
 import type { ActionState } from "@/lib/action-state";
 import { submitAction } from "@/lib/submit-action";
@@ -45,25 +33,23 @@ export function CheckoutForm() {
   const [addressCep, setAddressCep] = useState("");
   const [shipping, setShipping] = useState<ShippingQuote | null>(null);
   const [shippingClientError, setShippingClientError] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"pix" | "credit_card">(
-    "pix",
-  );
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
-  const [cardData, setCardData] = useState<CardBrickData | null>(null);
-  const [cardError, setCardError] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   const cepRef = useRef<HTMLInputElement>(null);
   const redirected = useRef(false);
-  const router = useRouter();
 
   useEffect(() => {
-    if (state.status === "success" && state.token && !redirected.current) {
+    if (
+      state.status === "success" &&
+      state.redirectUrl &&
+      !redirected.current
+    ) {
       redirected.current = true;
       clearCart();
-      router.push(`/pedido/${state.token}`);
+      window.location.assign(state.redirectUrl);
     }
-  }, [state, clearCart, router]);
+  }, [state, clearCart]);
 
   const handleCepBlur = async () => {
     const digits = onlyDigits(addressCep);
@@ -115,16 +101,6 @@ export function CheckoutForm() {
     })),
   );
 
-  const handleCardToken = useCallback((data: CardBrickData) => {
-    setCardData(data);
-    setCardError("");
-    window.setTimeout(() => formRef.current?.requestSubmit(), 80);
-  }, []);
-
-  const totalCents = subtotalCents + (shipping?.priceCents ?? 0);
-  const mercadoPagoPublicKey =
-    process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY ?? "";
-
   if (state.status === "success") {
     return (
       <div className="shell flex min-h-[55vh] flex-col items-center justify-center py-20 text-center">
@@ -132,7 +108,9 @@ export function CheckoutForm() {
         <h1 className="mt-5 font-display text-3xl font-semibold tracking-[-0.03em]">
           Pedido registrado
         </h1>
-        <p className="mt-2 text-sm text-muted">Abrindo o resumo do pedido…</p>
+        <p className="mt-2 text-sm text-muted">
+          Redirecionando para o Mercado Pago…
+        </p>
       </div>
     );
   }
@@ -204,14 +182,7 @@ export function CheckoutForm() {
               );
               return;
             }
-            if (paymentMethod === "credit_card" && !cardData?.token) {
-              setCardError(
-                "Preencha os dados do cartão no formulário do Mercado Pago antes de finalizar.",
-              );
-              return;
-            }
             setShippingClientError("");
-            setCardError("");
             submitAction(formAction, event.currentTarget);
           }}
           className="min-w-0 space-y-4"
@@ -222,42 +193,6 @@ export function CheckoutForm() {
             type="hidden"
             name="shippingServiceId"
             value={shipping?.id ?? ""}
-          />
-          <input
-            type="hidden"
-            name="cardToken"
-            value={cardData?.token ?? ""}
-            readOnly
-          />
-          <input
-            type="hidden"
-            name="cardPaymentMethodId"
-            value={cardData?.paymentMethodId ?? ""}
-            readOnly
-          />
-          <input
-            type="hidden"
-            name="cardIssuerId"
-            value={cardData?.issuerId ?? ""}
-            readOnly
-          />
-          <input
-            type="hidden"
-            name="cardInstallments"
-            value={cardData?.installments ?? 1}
-            readOnly
-          />
-          <input
-            type="hidden"
-            name="cardIdentificationType"
-            value={cardData?.identificationType ?? ""}
-            readOnly
-          />
-          <input
-            type="hidden"
-            name="cardIdentificationNumber"
-            value={cardData?.identificationNumber ?? ""}
-            readOnly
           />
 
           {state.status === "error" ? (
@@ -492,83 +427,22 @@ export function CheckoutForm() {
 
           <section className="border border-line bg-white p-5 md:p-6">
             <SectionTitle number="03" title="Pagamento" />
-            <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
-              <label className="group cursor-pointer">
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value="pix"
-                  checked={paymentMethod === "pix"}
-                  onChange={() => {
-                    setPaymentMethod("pix");
-                    setCardData(null);
-                    setCardError("");
-                  }}
-                  className="peer sr-only"
-                />
-                <span className="flex h-full items-start gap-3.5 border border-line bg-white p-4 transition group-hover:border-[#aaa] peer-checked:border-ink peer-checked:bg-[#f7f7f5]">
-                  <QrCode size={19} className="mt-0.5 shrink-0" />
-                  <span>
-                    <span className="block text-sm font-semibold text-ink">
-                      PIX
-                    </span>
-                    <span className="mt-1 block text-[11px] leading-relaxed text-muted">
-                      QR Code e código Pix gerados pelo Mercado Pago.
-                    </span>
-                  </span>
-                </span>
-              </label>
-              <label className="group cursor-pointer">
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value="credit_card"
-                  checked={paymentMethod === "credit_card"}
-                  onChange={() => {
-                    setPaymentMethod("credit_card");
-                    setCardData(null);
-                    setCardError("");
-                  }}
-                  className="peer sr-only"
-                />
-                <span className="flex h-full items-start gap-3.5 border border-line bg-white p-4 transition group-hover:border-[#aaa] peer-checked:border-ink peer-checked:bg-[#f7f7f5]">
-                  <CreditCard size={19} className="mt-0.5 shrink-0" />
-                  <span>
-                    <span className="block text-sm font-semibold text-ink">
-                      Cartão de crédito
-                    </span>
-                    <span className="mt-1 block text-[11px] leading-relaxed text-muted">
-                      Tokenizado com segurança pelo Mercado Pago.
-                    </span>
-                  </span>
-                </span>
-              </label>
-            </div>
-            <FieldError field="paymentMethod" state={state} />
-
-            {paymentMethod === "credit_card" ? (
-              <div className="mt-5 border-t border-line pt-4">
-                <MercadoPagoCardForm
-                  key={`${mercadoPagoPublicKey}-${totalCents}-${customerEmail}`}
-                  publicKey={mercadoPagoPublicKey}
-                  amountCents={totalCents}
-                  payerEmail={customerEmail}
-                  payerName={customerName}
-                  onToken={handleCardToken}
-                  disabled={!shipping}
-                />
-                {cardError ? (
-                  <p className="mt-2 text-[11px] leading-relaxed text-[#a53227]">
-                    {cardError}
+            <div className="mt-5 border border-line bg-[#f7f7f5] p-4">
+              <div className="flex items-start gap-3">
+                <ExternalLink size={17} className="mt-0.5 shrink-0 text-ink" />
+                <div>
+                  <p className="text-sm font-semibold text-ink">
+                    Pagamento no Mercado Pago
                   </p>
-                ) : null}
-                <p className="mt-3 text-[10px] leading-relaxed text-muted">
-                  O cartão é tokenizado diretamente pelo Mercado Pago. Nenhum
-                  dado cru do cartão passa pelo servidor da ZEVEN.
-                </p>
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+                    Ao continuar, você será redirecionado para a tela oficial
+                    do Mercado Pago para concluir o pagamento com Pix ou cartão
+                    de crédito. O valor inclui os produtos e o frete
+                    selecionado.
+                  </p>
+                </div>
               </div>
-            ) : null}
-
+            </div>
             <div className="mt-4 flex gap-3 border border-line bg-[#f7f7f5] px-4 py-3.5">
               <LockKeyhole size={15} className="mt-0.5 shrink-0" />
               <p className="text-[11px] leading-relaxed text-[#555]">
@@ -585,40 +459,33 @@ export function CheckoutForm() {
                 className="mt-0.5 h-4 w-4 shrink-0 accent-lime"
               />
               <span>
-                Estou ciente de que o pedido será registrado com status
-                aguardando pagamento e que a confirmação será feita pela loja
-                pelos dados informados.
+                Estou ciente de que serei redirecionado ao Mercado Pago para
+                concluir o pagamento. O pedido fica aguardando a confirmação e
+                o estoque é reservado durante o processo.
               </span>
             </label>
             <FieldError field="accepted" state={state} />
 
-            {paymentMethod === "pix" ? (
-              <button
-                type="submit"
-                disabled={pending}
-                className="btn btn-lime btn-block mt-5"
-              >
-                {pending ? (
-                  <>
-                    <Loader2 size={16} className="animate-spin" />
-                    Registrando pedido…
-                  </>
-                ) : (
-                  <>
-                    Finalizar pedido e gerar Pix
-                    <LockKeyhole size={14} />
-                  </>
-                )}
-              </button>
-            ) : (
-              <div className="mt-5 border border-line bg-[#f7f7f5] px-4 py-3.5 text-center text-[11px] leading-relaxed text-muted">
-                Use o botão de pagamento do Mercado Pago acima para concluir a
-                compra com cartão.
-              </div>
-            )}
+            <button
+              type="submit"
+              disabled={pending}
+              className="btn btn-lime btn-block mt-5"
+            >
+              {pending ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" />
+                  Registrando pedido…
+                </>
+              ) : (
+                <>
+                  Ir para o Mercado Pago
+                  <ExternalLink size={14} />
+                </>
+              )}
+            </button>
             <p className="mt-3 text-center text-[10px] leading-relaxed text-muted">
-              Pix e cartão são processados pelo Mercado Pago. O pedido fica
-              aguardando a confirmação do pagamento.
+              Pix e cartão são processados pelo Mercado Pago. Após o pagamento,
+              você retorna para o resumo do pedido.
             </p>
           </section>
         </form>

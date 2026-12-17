@@ -16,7 +16,7 @@ import {
   isMercadoPagoConfigured,
   MercadoPagoError,
 } from "@/lib/mercadopago";
-import { createPaymentForOrder } from "@/lib/payment-orders";
+import { createPreferenceForOrder } from "@/lib/payment-orders";
 import { updateOrderStatus } from "@/lib/orders";
 
 export async function placeOrderAction(
@@ -80,7 +80,7 @@ export async function placeOrderAction(
     addressCity: String(formData.get("addressCity") ?? ""),
     addressState: String(formData.get("addressState") ?? ""),
     notes: String(formData.get("notes") ?? ""),
-    paymentMethod: String(formData.get("paymentMethod") ?? ""),
+    paymentMethod: "checkout_pro",
   };
 
   if (rawData.customerPhone.length < 10 || rawData.customerPhone.length > 11) {
@@ -148,43 +148,6 @@ export async function placeOrderAction(
     };
   }
 
-  const cardToken = String(formData.get("cardToken") ?? "").trim();
-  const cardPaymentMethodId = String(
-    formData.get("cardPaymentMethodId") ?? "",
-  ).trim();
-  const cardIssuerId = String(formData.get("cardIssuerId") ?? "").trim();
-  const cardInstallments = Number(formData.get("cardInstallments") ?? 1);
-  const cardIdentificationType = String(
-    formData.get("cardIdentificationType") ?? "",
-  ).trim();
-  const cardIdentificationNumber = String(
-    formData.get("cardIdentificationNumber") ?? "",
-  ).trim();
-
-  if (parsed.data.paymentMethod === "credit_card") {
-    if (!cardToken || !cardPaymentMethodId) {
-      return {
-        status: "error",
-        message:
-          "Os dados do cartão não foram tokenizados. Revise o pagamento.",
-        fieldErrors: {
-          paymentMethod: ["Preencha os dados do cartão novamente."],
-        },
-      };
-    }
-    if (
-      !Number.isInteger(cardInstallments) ||
-      cardInstallments < 1 ||
-      cardInstallments > 24
-    ) {
-      return {
-        status: "error",
-        message: "Selecione um número válido de parcelas.",
-        fieldErrors: { paymentMethod: ["Parcelamento inválido."] },
-      };
-    }
-  }
-
   const { OrderError, placeOrder } = await import("@/lib/orders");
 
   let order;
@@ -212,34 +175,11 @@ export async function placeOrderAction(
   }
 
   try {
-    const result = await createPaymentForOrder({
-      orderId: order.orderId,
-      paymentMethod: parsed.data.paymentMethod,
-      card:
-        parsed.data.paymentMethod === "credit_card"
-          ? {
-              token: cardToken,
-              paymentMethodId: cardPaymentMethodId,
-              issuerId: cardIssuerId || undefined,
-              installments: cardInstallments,
-              identificationType: cardIdentificationType || undefined,
-              identificationNumber: cardIdentificationNumber || undefined,
-            }
-          : undefined,
-    });
-
-    if (["rejected", "cancelled", "refunded", "charged_back"].includes(result.payment.status)) {
-      return {
-        status: "error",
-        message:
-          result.payment.statusDetail ||
-          "O pagamento foi recusado. Revise os dados e tente novamente.",
-      };
-    }
-
+    const result = await createPreferenceForOrder(order.orderId);
     return {
       status: "success",
-      message: "Pedido registrado.",
+      message: "Pedido registrado. Redirecionando para o Mercado Pago.",
+      redirectUrl: result.preference.initPoint,
       token: order.publicToken,
     };
   } catch (error) {
@@ -247,11 +187,11 @@ export async function placeOrderAction(
     if (error instanceof MercadoPagoError) {
       return { status: "error", message: error.message };
     }
-    console.error("Erro ao criar pagamento Mercado Pago", error);
+    console.error("Erro ao criar preferência Mercado Pago", error);
     return {
       status: "error",
       message:
-        "Não foi possível iniciar o pagamento. O pedido foi cancelado e o estoque reservado foi devolvido.",
+        "Não foi possível iniciar o pagamento no Mercado Pago. O pedido foi cancelado e o estoque reservado foi devolvido.",
     };
   }
 }
