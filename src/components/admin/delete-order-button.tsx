@@ -7,13 +7,30 @@ import { deleteOrderAction } from "@/app/admin/(painel)/pedidos/actions";
 export function DeleteOrderButton({
   orderId,
   canDelete,
+  compact = false,
 }: {
   orderId: number;
   canDelete: boolean;
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
   if (!canDelete) {
+    if (compact) {
+      return (
+        <button
+          type="button"
+          disabled
+          className="btn btn-outline btn-sm border-danger/20 text-danger opacity-50"
+          title="Cancele o pedido antes de excluir."
+          aria-label="Cancele o pedido antes de excluir."
+        >
+          <Trash2 size={13} />
+          Excluir pedido
+        </button>
+      );
+    }
+
     return (
       <div className="flex items-center gap-2">
         <button

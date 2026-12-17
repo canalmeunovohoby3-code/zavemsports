@@ -3,6 +3,7 @@ import { ArrowUpRight, ClipboardList, Search } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminNotice } from "@/components/admin/admin-notice";
 import { StatusBadge } from "@/components/admin/status-badge";
+import { DeleteOrderButton } from "@/components/admin/delete-order-button";
 import { listOrders } from "@/lib/queries";
 import { statusLabels, type OrderStatus } from "@/config/site";
 import { formatDateTime, formatPrice } from "@/lib/format";
@@ -159,13 +160,23 @@ export default async function AdminOrdersPage({
                       <StatusBadge status={order.status} />
                     </td>
                     <td>
-                      <Link
-                        href={`/admin/pedidos/${order.id}`}
-                        className="inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.08em] text-lime"
-                      >
-                        Abrir
-                        <ArrowUpRight size={12} />
-                      </Link>
+                      <div className="flex items-center justify-end gap-2">
+                        <Link
+                          href={`/admin/pedidos/${order.id}`}
+                          className="inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.08em] text-lime"
+                        >
+                          Abrir
+                          <ArrowUpRight size={12} />
+                        </Link>
+                        <DeleteOrderButton
+                          orderId={order.id}
+                          canDelete={
+                            order.status === "pending_payment" ||
+                            order.status === "canceled"
+                          }
+                          compact
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))}
