@@ -176,6 +176,12 @@ export function CheckoutForm() {
           ref={formRef}
           onSubmit={(event) => {
             event.preventDefault();
+            if (!shipping) {
+              setShippingClientError(
+                "Calcule o frete e selecione uma opção antes de finalizar.",
+              );
+              return;
+            }
             setShippingClientError("");
             submitAction(formAction, event.currentTarget);
           }}
