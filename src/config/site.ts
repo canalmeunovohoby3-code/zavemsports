@@ -4,7 +4,10 @@
   description:
     "Camisetas de algodão, bermudas, tamanhos plus size e linha infantil. Essenciais ZEVEN SPORTS para acompanhar o seu ritmo.",
   locale: "pt-BR",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(
+    /\/$/,
+    "",
+  ),
   colors: {
     black: "#000000",
     lime: "#ACFA04",
@@ -99,6 +102,12 @@
     logo_url: "/brand/logo-zeven.png",
     contact_email: "",
     origin_cep: "",
+    legal_name: "",
+    legal_document: "",
+    legal_address: "",
+    business_hours: "",
+    exchange_days: "",
+    exchange_shipping_rule: "",
   },
 } as const;
 

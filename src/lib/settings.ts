@@ -29,6 +29,12 @@ const keyMap: Record<string, keyof StoreSettings> = {
   logo_url: "logoUrl",
   contact_email: "contactEmail",
   origin_cep: "originCep",
+  legal_name: "legalName",
+  legal_document: "legalDocument",
+  legal_address: "legalAddress",
+  business_hours: "businessHours",
+  exchange_days: "exchangeDays",
+  exchange_shipping_rule: "exchangeShippingRule",
 };
 
 const reverseKeyMap = Object.fromEntries(

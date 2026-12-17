@@ -13,6 +13,7 @@ import type { ActionState } from "@/lib/action-state";
 import { submitAction } from "@/lib/submit-action";
 import type { StoreSettings } from "@/lib/settings";
 import { SingleImageInput } from "@/components/admin/single-image-input";
+import { exchangeShippingOptions } from "@/lib/store-settings";
 import { isValidWhatsAppNumber } from "@/lib/format";
 
 type SettingsFormProps = {
@@ -378,6 +379,140 @@ export function SettingsForm({
               {state.fieldErrors?.originCep?.[0] ? (
                 <p className="field-error">{state.fieldErrors.originCep[0]}</p>
               ) : null}
+            </div>
+          </section>
+
+          <section className="border border-line bg-surface">
+            <div className="border-b border-line px-5 py-4">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
+                Dados legais e atendimento
+              </h2>
+            </div>
+            <div className="space-y-5 p-5">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="legalName" className="field-label">
+                    Razão social (ou nome completo da responsável)
+                  </label>
+                  <input
+                    id="legalName"
+                    name="legalName"
+                    defaultValue={settings.legalName}
+                    className="input"
+                    placeholder="Ex.: ZEVEN SPORTS LTDA"
+                  />
+                  {state.fieldErrors?.legalName?.[0] ? (
+                    <p className="field-error">{state.fieldErrors.legalName[0]}</p>
+                  ) : null}
+                </div>
+                <div>
+                  <label htmlFor="legalDocument" className="field-label">
+                    CNPJ ou CPF
+                  </label>
+                  <input
+                    id="legalDocument"
+                    name="legalDocument"
+                    inputMode="numeric"
+                    maxLength={24}
+                    defaultValue={settings.legalDocument}
+                    className="input"
+                    placeholder="CNPJ ou CPF"
+                  />
+                  {state.fieldErrors?.legalDocument?.[0] ? (
+                    <p className="field-error">
+                      {state.fieldErrors.legalDocument[0]}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="legalAddress" className="field-label">
+                  Endereço físico completo (rua, nº, bairro, cidade/UF, CEP)
+                </label>
+                <textarea
+                  id="legalAddress"
+                  name="legalAddress"
+                  defaultValue={settings.legalAddress}
+                  className="textarea"
+                  rows={3}
+                  placeholder="Rua, número, complemento, bairro, cidade/UF, CEP"
+                />
+                {state.fieldErrors?.legalAddress?.[0] ? (
+                  <p className="field-error">
+                    {state.fieldErrors.legalAddress[0]}
+                  </p>
+                ) : null}
+              </div>
+
+              <div>
+                <label htmlFor="businessHours" className="field-label">
+                  Horário de atendimento
+                </label>
+                <input
+                  id="businessHours"
+                  name="businessHours"
+                  defaultValue={settings.businessHours}
+                  className="input"
+                  placeholder="Ex.: Segunda a sexta, das 9h às 18h"
+                />
+                {state.fieldErrors?.businessHours?.[0] ? (
+                  <p className="field-error">
+                    {state.fieldErrors.businessHours[0]}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="exchangeDays" className="field-label">
+                    Prazo de troca por tamanho/cor (dias corridos)
+                  </label>
+                  <input
+                    id="exchangeDays"
+                    name="exchangeDays"
+                    type="number"
+                    min={0}
+                    max={365}
+                    defaultValue={settings.exchangeDays}
+                    className="input"
+                    placeholder="Ex.: 30 (opcional)"
+                  />
+                  {state.fieldErrors?.exchangeDays?.[0] ? (
+                    <p className="field-error">
+                      {state.fieldErrors.exchangeDays[0]}
+                    </p>
+                  ) : null}
+                </div>
+                <div>
+                  <label htmlFor="exchangeShippingRule" className="field-label">
+                    Frete da troca por tamanho/cor
+                  </label>
+                  <select
+                    id="exchangeShippingRule"
+                    name="exchangeShippingRule"
+                    defaultValue={settings.exchangeShippingRule}
+                    className="select"
+                  >
+                    <option value="">Selecione</option>
+                    {exchangeShippingOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  {state.fieldErrors?.exchangeShippingRule?.[0] ? (
+                    <p className="field-error">
+                      {state.fieldErrors.exchangeShippingRule[0]}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+
+              <p className="border-t border-line pt-4 text-[10px] leading-relaxed text-muted">
+                Lembrete: preencha razão social, CNPJ/CPF, endereço físico e
+                e-mail antes de divulgar a loja.
+              </p>
             </div>
           </section>
         </div>

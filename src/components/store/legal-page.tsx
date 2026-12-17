@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { formatDocument } from "@/lib/format";
+import type { StoreSettings } from "@/lib/store-settings";
 
 export function LegalPage({
   eyebrow,
@@ -52,15 +54,59 @@ export function LegalSection({
   );
 }
 
-export function LegalDataNotice() {
+export function CompanyDetails({
+  settings,
+  includeEmail = true,
+  includeHours = true,
+}: {
+  settings: StoreSettings;
+  includeEmail?: boolean;
+  includeHours?: boolean;
+}) {
+  const rows: Array<[string, ReactNode]> = [];
+
+  if (settings.legalName) {
+    rows.push(["Razão social / responsável", settings.legalName]);
+  }
+  if (settings.legalDocument) {
+    rows.push(["CNPJ / CPF", formatDocument(settings.legalDocument)]);
+  }
+  if (settings.legalAddress) {
+    rows.push([
+      "Endereço",
+      <span key="address" className="whitespace-pre-line">
+        {settings.legalAddress}
+      </span>,
+    ]);
+  }
+  if (includeEmail && settings.contactEmail) {
+    rows.push([
+      "E-mail",
+      <a
+        key="email"
+        href={`mailto:${settings.contactEmail}`}
+        className="underline"
+      >
+        {settings.contactEmail}
+      </a>,
+    ]);
+  }
+  if (includeHours && settings.businessHours) {
+    rows.push(["Horário de atendimento", settings.businessHours]);
+  }
+
+  if (rows.length === 0) return null;
+
   return (
-    <div className="border border-line bg-[#f7f7f5] p-4 text-xs leading-relaxed text-[#555]">
-      <strong className="font-semibold text-ink">
-        Dados legais pendentes de cadastro:
-      </strong>{" "}
-      razão social, CNPJ/CPF e endereço da loja ainda não foram informados.
-      Esses dados devem ser preenchidos pela proprietária antes da publicação
-      definitiva e não foram inventados por este site.
-    </div>
+    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[180px_1fr]">
+      {rows.map(([label, value]) => (
+        <div key={String(label)} className="contents">
+          <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">
+            {label}
+          </dt>
+          <dd className="text-sm leading-relaxed text-[#444]">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

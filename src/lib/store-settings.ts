@@ -21,7 +21,26 @@ export type StoreSettings = {
   logoUrl: string;
   contactEmail: string;
   originCep: string;
+  legalName: string;
+  legalDocument: string;
+  legalAddress: string;
+  businessHours: string;
+  exchangeDays: string;
+  exchangeShippingRule: string;
 };
+
+export const exchangeShippingOptions = [
+  { value: "to_confirm", label: "A combinar pelo atendimento" },
+  { value: "customer", label: "Por conta do cliente" },
+  { value: "first_free", label: "Primeira troca grátis" },
+] as const;
+
+export function getExchangeShippingLabel(value: string) {
+  return (
+    exchangeShippingOptions.find((option) => option.value === value)?.label ??
+    ""
+  );
+}
 
 export const defaultStoreSettings: StoreSettings = {
   announcement: siteConfig.defaultSettings.announcement,
@@ -39,6 +58,12 @@ export const defaultStoreSettings: StoreSettings = {
   logoUrl: siteConfig.defaultSettings.logo_url,
   contactEmail: siteConfig.defaultSettings.contact_email,
   originCep: siteConfig.defaultSettings.origin_cep,
+  legalName: siteConfig.defaultSettings.legal_name,
+  legalDocument: siteConfig.defaultSettings.legal_document,
+  legalAddress: siteConfig.defaultSettings.legal_address,
+  businessHours: siteConfig.defaultSettings.business_hours,
+  exchangeDays: siteConfig.defaultSettings.exchange_days,
+  exchangeShippingRule: siteConfig.defaultSettings.exchange_shipping_rule,
 };
 
 export function getWhatsAppHref(

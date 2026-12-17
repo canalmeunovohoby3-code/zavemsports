@@ -8,10 +8,8 @@ import {
 } from "lucide-react";
 import type { Category } from "@/lib/types";
 import type { StoreSettings } from "@/lib/store-settings";
-import {
-  getWhatsAppHref,
-  isWhatsAppPending,
-} from "@/lib/store-settings";
+import { getWhatsAppHref } from "@/lib/store-settings";
+import { formatDocument } from "@/lib/format";
 
 type SiteFooterProps = {
   categories: Category[];
@@ -23,7 +21,8 @@ export function SiteFooter({ categories, settings }: SiteFooterProps) {
     settings,
     "Olá! Vim pela loja ZEVEN SPORTS e gostaria de atendimento.",
   );
-  const whatsappPending = isWhatsAppPending(settings);
+  const whatsappText =
+    settings.whatsappDisplay || settings.whatsappNumber || "";
   const year = new Date().getFullYear();
 
   return (
@@ -113,45 +112,39 @@ export function SiteFooter({ categories, settings }: SiteFooterProps) {
           <div>
             <p className="eyebrow-plain text-ink">Atendimento</p>
             <ul className="mt-5 space-y-4 text-sm text-[#555]">
-              <li className="flex items-start gap-2.5">
-                <MessageCircle size={15} className="mt-0.5 shrink-0 text-muted" />
-                <span>
-                  <span className="block text-[9px] uppercase tracking-[0.14em] text-muted">
-                    WhatsApp
-                  </span>
-                  {whatsapp ? (
-                    <a
-                      href={whatsapp}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-1 inline-flex items-center gap-1 transition hover:text-ink"
-                    >
-                      {settings.whatsappDisplay || settings.whatsappNumber}
-                      <ArrowUpRight size={12} />
-                    </a>
-                  ) : (
-                    <span className="mt-1 flex flex-wrap items-center gap-2">
-                      {settings.whatsappDisplay || settings.whatsappNumber}
-                      {whatsappPending ? (
-                        <span className="tag tag-warning">A confirmar</span>
-                      ) : null}
+              {whatsappText ? (
+                <li className="flex items-start gap-2.5">
+                  <MessageCircle
+                    size={15}
+                    className="mt-0.5 shrink-0 text-muted"
+                  />
+                  <span>
+                    <span className="block text-[9px] uppercase tracking-[0.14em] text-muted">
+                      WhatsApp
                     </span>
-                  )}
-                  {whatsappPending ? (
-                    <span className="mt-2 block max-w-[260px] text-[10px] leading-relaxed text-muted">
-                      Número informado pela loja. O link será liberado após a
-                      confirmação oficial.
-                    </span>
-                  ) : null}
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <AtSign size={15} className="mt-0.5 shrink-0 text-muted" />
-                <span>
-                  <span className="block text-[9px] uppercase tracking-[0.14em] text-muted">
-                    Instagram
+                    {whatsapp ? (
+                      <a
+                        href={whatsapp}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1 inline-flex items-center gap-1 transition hover:text-ink"
+                      >
+                        {whatsappText}
+                        <ArrowUpRight size={12} />
+                      </a>
+                    ) : (
+                      <span className="mt-1 block">{whatsappText}</span>
+                    )}
                   </span>
-                  {settings.instagramUrl ? (
+                </li>
+              ) : null}
+              {settings.instagramUrl ? (
+                <li className="flex items-start gap-2.5">
+                  <AtSign size={15} className="mt-0.5 shrink-0 text-muted" />
+                  <span>
+                    <span className="block text-[9px] uppercase tracking-[0.14em] text-muted">
+                      Instagram
+                    </span>
                     <a
                       href={settings.instagramUrl}
                       target="_blank"
@@ -161,11 +154,9 @@ export function SiteFooter({ categories, settings }: SiteFooterProps) {
                       Abrir Instagram
                       <ArrowUpRight size={12} />
                     </a>
-                  ) : (
-                    <span className="mt-1 block text-muted">Em breve</span>
-                  )}
-                </span>
-              </li>
+                  </span>
+                </li>
+              ) : null}
               {settings.contactEmail ? (
                 <li className="flex items-start gap-2.5">
                   <Mail size={15} className="mt-0.5 shrink-0 text-muted" />
@@ -236,6 +227,15 @@ export function SiteFooter({ categories, settings }: SiteFooterProps) {
             <span>
               © {year} ZEVEN SPORTS. Todos os direitos reservados.
             </span>
+            {settings.legalName || settings.legalDocument ? (
+              <span>
+                {settings.legalName}
+                {settings.legalName && settings.legalDocument ? " · " : ""}
+                {settings.legalDocument
+                  ? formatDocument(settings.legalDocument)
+                  : ""}
+              </span>
+            ) : null}
             <Link href="/sobre" className="transition hover:text-ink">
               A marca
             </Link>

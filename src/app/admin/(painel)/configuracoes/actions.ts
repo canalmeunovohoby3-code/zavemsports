@@ -60,6 +60,23 @@ const settingsSchema = z.object({
     .trim()
     .regex(/^\d{8}$|^$/, "Informe o CEP de origem com 8 dígitos.")
     .default(""),
+  legalName: z.string().trim().max(160).default(""),
+  legalDocument: z.string().trim().max(24).default(""),
+  legalAddress: z.string().trim().max(600).default(""),
+  businessHours: z.string().trim().max(160).default(""),
+  exchangeDays: z
+    .string()
+    .trim()
+    .refine(
+      (value) =>
+        value === "" ||
+        (/^\d{1,3}$/.test(value) && Number(value) >= 0 && Number(value) <= 365),
+      "Informe um prazo em dias entre 0 e 365, ou deixe em branco.",
+    )
+    .default(""),
+  exchangeShippingRule: z
+    .enum(["", "to_confirm", "customer", "first_free"])
+    .default(""),
 });
 
 export async function updateSettingsAction(
@@ -84,6 +101,16 @@ export async function updateSettingsAction(
     logoUrl: String(formData.get("logoUrl") ?? ""),
     contactEmail: String(formData.get("contactEmail") ?? "").trim(),
     originCep: onlyDigits(String(formData.get("originCep") ?? "")),
+    legalName: String(formData.get("legalName") ?? "").trim(),
+    legalDocument: onlyDigits(
+      String(formData.get("legalDocument") ?? ""),
+    ).slice(0, 20),
+    legalAddress: String(formData.get("legalAddress") ?? "").trim(),
+    businessHours: String(formData.get("businessHours") ?? "").trim(),
+    exchangeDays: String(formData.get("exchangeDays") ?? "").trim(),
+    exchangeShippingRule: String(
+      formData.get("exchangeShippingRule") ?? "",
+    ).trim(),
   };
 
   const parsed = settingsSchema.safeParse(raw);
@@ -130,7 +157,7 @@ export async function updateSettingsAction(
     try {
       const url = new URL(data.instagramUrl);
       if (
-        url.protocol !== "https:" ||
+        !["http:", "https:"].includes(url.protocol) ||
         !url.hostname.includes("instagram.com")
       ) {
         throw new Error("invalid");
@@ -138,7 +165,7 @@ export async function updateSettingsAction(
     } catch {
       return {
         status: "error",
-        message: "Informe uma URL https do Instagram.",
+        message: "Informe uma URL http/https do Instagram.",
         fieldErrors: { instagramUrl: ["Ex.: https://instagram.com/…"] },
       };
     }
@@ -186,9 +213,19 @@ export async function updateSettingsAction(
     logoUrl: data.logoUrl,
     contactEmail: data.contactEmail,
     originCep: data.originCep,
+    legalName: data.legalName,
+    legalDocument: data.legalDocument,
+    legalAddress: data.legalAddress,
+    businessHours: data.businessHours,
+    exchangeDays: data.exchangeDays,
+    exchangeShippingRule: data.exchangeShippingRule,
   });
 
   revalidatePath("/", "layout");
+  revalidatePath("/contato");
+  revalidatePath("/termos");
+  revalidatePath("/privacidade");
+  revalidatePath("/trocas-e-devolucoes");
   revalidatePath("/admin", "layout");
   revalidatePath("/admin/configuracoes");
 
