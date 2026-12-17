@@ -22,16 +22,9 @@ export async function GET(request: Request) {
   }
 
   try {
-    const row = await getDb()
-      .prepare("SELECT 1 AS ok")
-      .get<{ ok: number }>();
-
-    if (row?.ok !== 1) {
-      return NextResponse.json(
-        { ok: false, error: "Unexpected database response" },
-        { status: 500 },
-      );
-    }
+    await getDb()
+      .prepare("SELECT key FROM settings LIMIT 1")
+      .get<{ key: string }>();
 
     return NextResponse.json({
       ok: true,
