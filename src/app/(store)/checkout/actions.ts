@@ -18,6 +18,7 @@ import {
 } from "@/lib/mercadopago";
 import { createPreferenceForOrder } from "@/lib/payment-orders";
 import { updateOrderStatus } from "@/lib/orders";
+import type { ShippingQuote } from "@/lib/shipping";
 
 export async function placeOrderAction(
   _previous: ActionState,
@@ -112,39 +113,53 @@ export async function placeOrderAction(
     };
   }
 
-  let quotes;
-  try {
-    quotes = await calculateShipping({
-      destinationCep: parsed.data.addressCep,
-      items,
-    });
-  } catch (error) {
-    if (error instanceof ShippingError) {
-      return {
-        status: "error",
-        message: error.message,
-        fieldErrors: {
-          shippingServiceId: ["Calcule e selecione uma opção de frete."],
-        },
-      };
-    }
-    return {
-      status: "error",
-      message: "Não foi possível confirmar o frete agora. Tente novamente.",
-    };
-  }
-
   const selectedServiceId = String(
     formData.get("shippingServiceId") ?? "",
   ).trim();
-  const selected = quotes.find((quote) => quote.id === selectedServiceId);
-  if (!selected) {
-    return {
-      status: "error",
-      message: "Selecione uma opção de frete válida antes de finalizar.",
-      fieldErrors: {
-        shippingServiceId: ["Selecione uma opção de frete."],
-      },
+
+  let selected: ShippingQuote | null = null;
+  if (selectedServiceId) {
+    try {
+      const quotes = await calculateShipping({
+        destinationCep: parsed.data.addressCep,
+        items,
+      });
+      selected = quotes.find((quote) => quote.id === selectedServiceId) ?? null;
+    } catch (error) {
+      if (error instanceof ShippingError) {
+        return {
+          status: "error",
+          message: error.message,
+          fieldErrors: {
+            shippingServiceId: ["Calcule e selecione uma opção de frete."],
+          },
+        };
+      }
+      return {
+        status: "error",
+        message: "Não foi possível confirmar o frete agora. Tente novamente.",
+      };
+    }
+
+    if (!selected) {
+      return {
+        status: "error",
+        message: "Selecione uma opção de frete válida antes de finalizar.",
+        fieldErrors: {
+          shippingServiceId: ["Selecione uma opção de frete."],
+        },
+      };
+    }
+  } else {
+    selected = {
+      id: "",
+      serviceId: "",
+      label: "Frete teste (R$ 0,00)",
+      company: "",
+      priceCents: 0,
+      deliveryDays: 0,
+      estimatedDaysMin: 0,
+      estimatedDaysMax: 0,
     };
   }
 

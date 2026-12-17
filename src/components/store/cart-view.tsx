@@ -260,20 +260,10 @@ export function CartView() {
             <p className="text-[10px] leading-relaxed text-muted">
               Calcule o frete pelo CEP acima para incluir o valor no total.
             </p>
-            {shipping ? (
-              <Link href="/checkout" className="btn btn-lime btn-block mt-5">
-                Finalizar compra
-                <ArrowRight size={14} />
-              </Link>
-            ) : (
-              <button
-                type="button"
-                disabled
-                className="btn btn-lime btn-block mt-5 opacity-50"
-              >
-                Calcule o frete para continuar
-              </button>
-            )}
+            <Link href="/checkout" className="btn btn-lime btn-block mt-5">
+              Finalizar compra
+              <ArrowRight size={14} />
+            </Link>
             <p className="mt-3 text-center text-[10px] leading-relaxed text-muted">
               Estoque e preços são confirmados na finalização.
             </p>
