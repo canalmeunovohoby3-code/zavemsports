@@ -40,6 +40,9 @@ export default async function AdminOrdersPage({
       {params.ok === "status" ? (
         <AdminNotice tone="success">Status do pedido atualizado.</AdminNotice>
       ) : null}
+      {params.ok === "excluido" ? (
+        <AdminNotice tone="success">Pedido excluído com sucesso.</AdminNotice>
+      ) : null}
       {params.erro ? (
         <AdminNotice tone="error">{params.erro}</AdminNotice>
       ) : null}

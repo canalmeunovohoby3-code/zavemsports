@@ -27,6 +27,7 @@ import {
   formatPhone,
 } from "@/lib/format";
 import { CopyAddressButton } from "@/components/admin/copy-address-button";
+import { DeleteOrderButton } from "@/components/admin/delete-order-button";
 import { mercadoPagoPaymentStatusLabels } from "@/lib/payments";
 import {
   SHIPPING_PENDING_LABEL,
@@ -91,6 +92,13 @@ export default async function AdminOrderDetailPage({
               Ver página do cliente
               <ExternalLink size={13} />
             </Link>
+            <DeleteOrderButton
+              orderId={order.id}
+              canDelete={
+                order.status === "pending_payment" ||
+                order.status === "canceled"
+              }
+            />
           </>
         }
       />

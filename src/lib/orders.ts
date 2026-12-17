@@ -278,6 +278,51 @@ export const orderStatusTransitions: Record<OrderStatus, OrderStatus[]> = {
   canceled: [],
 };
 
+export async function deleteOrderSafely(orderId: number) {
+  const run = getDb().transaction(async (tx: Db) => {
+    const order = await tx
+      .prepare("SELECT id, status FROM orders WHERE id = ? FOR UPDATE")
+      .get<{ id: number; status: OrderStatus }>(orderId);
+
+    if (!order) {
+      return { ok: false as const, error: "Pedido não encontrado." };
+    }
+
+    if (order.status !== "pending_payment" && order.status !== "canceled") {
+      return {
+        ok: false as const,
+        error: "Cancele o pedido antes de excluir.",
+      };
+    }
+
+    if (order.status === "pending_payment") {
+      const items = await tx
+        .prepare(
+          `SELECT variant_id AS "variantId", quantity
+           FROM order_items WHERE order_id = ?`,
+        )
+        .all<{ variantId: number | null; quantity: number }>(orderId);
+      const restore = tx.prepare(
+        "UPDATE product_variants SET stock = stock + ? WHERE id = ?",
+      );
+      for (const item of items) {
+        if (item.variantId) {
+          await restore.run(item.quantity, item.variantId);
+        }
+      }
+    }
+
+    await tx
+      .prepare("DELETE FROM order_items WHERE order_id = ?")
+      .run(orderId);
+    await tx.prepare("DELETE FROM orders WHERE id = ?").run(orderId);
+
+    return { ok: true as const };
+  });
+
+  return run();
+}
+
 export async function expirePendingOrders(maxAgeHours = 24) {
   const cutoff = new Date(Date.now() - maxAgeHours * 60 * 60 * 1000).toISOString();
   const run = getDb().transaction(async (tx: Db) => {
