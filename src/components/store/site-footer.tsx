@@ -188,9 +188,35 @@ export function SiteFooter({ categories, settings }: SiteFooterProps) {
           <div>
             <p className="eyebrow-plain text-ink">Informações</p>
             <ul className="mt-5 space-y-3 text-sm text-[#555]">
-              <li>Pagamento por PIX ou cartão de crédito, com confirmação pela loja.</li>
-              <li>Frete e prazo informados após a confirmação do pedido.</li>
-              <li>Condições de troca e devolução serão publicadas pela loja.</li>
+              <li>
+                Pagamento por PIX ou cartão de crédito via Mercado Pago.
+              </li>
+              <li>
+                Frete calculado no checkout pelos Correios (PAC ou SEDEX).
+              </li>
+              <li>
+                <Link href="/termos" className="transition hover:text-ink">
+                  Termos de Uso
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacidade" className="transition hover:text-ink">
+                  Política de Privacidade
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/trocas-e-devolucoes"
+                  className="transition hover:text-ink"
+                >
+                  Trocas e Devoluções
+                </Link>
+              </li>
+              <li>
+                <Link href="/contato" className="transition hover:text-ink">
+                  Contato
+                </Link>
+              </li>
               <li className="flex items-center gap-2 text-ink">
                 <PackageCheck size={15} className="text-lime" />
                 Acompanhe seu pedido online

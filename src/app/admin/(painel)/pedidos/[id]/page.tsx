@@ -90,6 +90,16 @@ export default async function AdminOrderDetailPage({
       {query.erro ? (
         <AdminNotice tone="error">{query.erro}</AdminNotice>
       ) : null}
+      {order.status === "delivered" &&
+      ["refunded", "charged_back"].includes(order.paymentStatus) ? (
+        <AdminNotice tone="warning" title="Estorno/chargeback após entrega">
+          O pagamento foi{" "}
+          {order.paymentStatus === "refunded" ? "estornado" : "contestado"},
+          mas o pedido já foi entregue. O estoque NÃO foi devolvido
+          automaticamente. Avalie a devolução física da peça e ajuste o estoque
+          manualmente se necessário.
+        </AdminNotice>
+      ) : null}
 
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <div className="space-y-6">

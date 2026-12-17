@@ -27,11 +27,20 @@ export const metadata: Metadata = {
     title: "ZEVEN SPORTS — Essenciais em movimento",
     description: siteConfig.description,
     url: siteConfig.url,
+    images: [
+      {
+        url: "/bannerprincipal.png",
+        width: 2172,
+        height: 724,
+        alt: "ZEVEN SPORTS — Essenciais em movimento",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "ZEVEN SPORTS — Essenciais em movimento",
     description: siteConfig.description,
+    images: ["/bannerprincipal.png"],
   },
   robots: {
     index: true,

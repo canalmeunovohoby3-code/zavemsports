@@ -268,6 +268,53 @@ export const orderStatusTransitions: Record<OrderStatus, OrderStatus[]> = {
   canceled: [],
 };
 
+export async function expirePendingOrders(maxAgeHours = 24) {
+  const cutoff = new Date(Date.now() - maxAgeHours * 60 * 60 * 1000).toISOString();
+  const run = getDb().transaction(async (tx: Db) => {
+    const orders = await tx
+      .prepare(
+        `SELECT id FROM orders
+         WHERE status = 'pending_payment' AND created_at < ?
+         ORDER BY id
+         FOR UPDATE SKIP LOCKED`,
+      )
+      .all<{ id: number }>(cutoff);
+    const cancel = tx.prepare(
+      `UPDATE orders SET status = 'canceled', updated_at = ?
+       WHERE id = ? AND status = 'pending_payment'
+       RETURNING id`,
+    );
+    const items = tx.prepare(
+      `SELECT variant_id AS "variantId", quantity
+       FROM order_items WHERE order_id = ?`,
+    );
+    const restoreStock = tx.prepare(
+      "UPDATE product_variants SET stock = stock + ? WHERE id = ?",
+    );
+    const now = new Date().toISOString();
+    let expired = 0;
+
+    for (const order of orders) {
+      const changed = await cancel.get<{ id: number }>(now, order.id);
+      if (!changed) continue;
+      const orderItems = await items.all<{
+        variantId: number | null;
+        quantity: number;
+      }>(order.id);
+      for (const item of orderItems) {
+        if (item.variantId) {
+          await restoreStock.run(item.quantity, item.variantId);
+        }
+      }
+      expired += 1;
+    }
+
+    return expired;
+  });
+
+  return run();
+}
+
 export async function updateOrderStatus(
   orderId: number,
   nextStatus: OrderStatus,

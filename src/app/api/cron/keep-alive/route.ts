@@ -1,26 +1,12 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { isCronAuthorized } from "@/lib/cron-auth";
 import { getDb } from "@/lib/db";
 import { isStoreDemoMode } from "@/lib/store-mode";
 
 export const dynamic = "force-dynamic";
 
-function isValidSecret(request: Request) {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) return true;
-
-  const authorization = request.headers.get("authorization") ?? "";
-  const expected = Buffer.from(`Bearer ${secret}`, "utf8");
-  const received = Buffer.from(authorization, "utf8");
-
-  return (
-    expected.length === received.length &&
-    timingSafeEqual(expected, received)
-  );
-}
-
 export async function GET(request: Request) {
-  if (!isValidSecret(request)) {
+  if (!isCronAuthorized(request)) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized" },
       { status: 401 },

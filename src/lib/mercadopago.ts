@@ -240,7 +240,15 @@ export function verifyMercadoPagoSignature(input: {
   dataId: string;
 }) {
   const secret = process.env.MERCADO_PAGO_WEBHOOK_SECRET?.trim();
-  if (!secret) return true;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      console.error(
+        "MERCADO_PAGO_WEBHOOK_SECRET ausente em produção; webhook rejeitado.",
+      );
+      return false;
+    }
+    return true;
+  }
   if (!input.xSignature) return false;
 
   const parts = Object.fromEntries(
